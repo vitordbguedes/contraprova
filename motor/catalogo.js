@@ -79,14 +79,15 @@ export function linhasPorSemana(base, metrica) {
  * @param {import('./base.js').Base} base
  * @param {Metrica} metrica
  * @param {number} ate última semana fechada
+ * @param {(i: number) => boolean} [conta] deixa passar só parte dos pedidos
  * @returns {Ponto[]} posição = semana
  */
-export function serieSemanal(base, metrica, ate) {
+export function serieSemanal(base, metrica, ate, conta = () => true) {
   const porSemana = linhasPorSemana(base, metrica);
   const serie = [];
   for (let s = 0; s <= ate; s++) {
     let numerador = 0, quadrados = 0;
-    const linhas = porSemana.get(s) ?? [];
+    const linhas = (porSemana.get(s) ?? []).filter(conta);
     for (const i of linhas) {
       const v = metrica.parcela(base, i);
       numerador += v;

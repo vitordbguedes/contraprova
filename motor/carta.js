@@ -22,8 +22,11 @@ const ERRO_DO_CENTRO = Math.sqrt(1 + Math.PI / 2 / JANELA);
 /**
  * @typedef {{
  *   semana: number, valor: number, esperado: number, inferior: number, superior: number,
- *   desvios: number, fora: boolean, sentido: 'acima'|'abaixo', ruim: boolean, referencia: number[]
+ *   desvios: number, fora: boolean, sentido: 'acima'|'abaixo', ruim: boolean,
+ *   referencia: number[], normais: number[]
  * }} Leitura
+ *
+ * referencia: as 8 semanas da linha central. normais: as até 16 semanas que medem o vaivém.
  */
 
 /**
@@ -69,10 +72,23 @@ export function lerSemana(metrica, serie, semana, foras = new Set()) {
     semana, valor, esperado,
     inferior: escala.voltar(centro - LARGURA * desvio),
     superior: escala.voltar(centro + LARGURA * desvio),
-    desvios, sentido, referencia,
+    desvios, sentido, referencia, normais,
     fora: Math.abs(desvios) > LARGURA && distancia >= metrica.piso,
     ruim: (sentido === 'acima') === (metrica.melhor === 'desce'),
   };
+}
+
+/**
+ * Lê de novo a mesma semana, com as mesmas semanas de referência, sobre outra série: sem um
+ * recorte, sem um dia, sem os registros suspeitos. É a base das contraprovas.
+ * @param {import('./catalogo.js').Metrica} metrica
+ * @param {import('./catalogo.js').Ponto[]} serie
+ * @param {Leitura} leitura
+ */
+export function reler(metrica, serie, leitura) {
+  const normais = new Set(leitura.normais);
+  const foras = new Set(serie.map((_, s) => s).filter((s) => !normais.has(s)));
+  return lerSemana(metrica, serie, leitura.semana, foras);
 }
 
 /**

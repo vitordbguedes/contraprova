@@ -1,8 +1,8 @@
 // @ts-check
 import { NULO } from './base.js';
 import { ehFeriado } from './calendario.js';
-import { LARGURA, lerSemana } from './carta.js';
-import { linhasPorSemana, valorDe } from './catalogo.js';
+import { LARGURA, reler } from './carta.js';
+import { linhasPorSemana, serieSemanal, valorDe } from './catalogo.js';
 import { mediana } from './estatistica.js';
 
 const N16 = NULO.Int16Array;
@@ -17,7 +17,7 @@ const PISO = 0.03;
 
 /**
  * @typedef {{ dia: number, observado: number, esperado: number }} Buraco
- * @typedef {{ tipo: 'buraco'|'cronologia'|'repetidos'|'conciliacao', observado: number, esperado: number, desvios: number, dias?: Buraco[], linhas?: Set<number> }} Falha
+ * @typedef {{ tipo: 'buraco'|'cronologia'|'repetidos'|'conciliacao', observado: number, esperado: number, desvios: number, dias?: Buraco[], pedidos?: number }} Falha
  * @typedef {{ medido: boolean, observado: number, esperado: number, desvios: number, mudou: boolean }} PassoSeguinte
  * @typedef {{ falhas: Falha[], passo: PassoSeguinte | null, corrigido: import('./carta.js').Leitura | null, explica: boolean }} Conferencia
  */
@@ -125,7 +125,7 @@ export function conferirDado(base, metrica, leitura) {
     const f = compararTaxa(repetidos.length, agora.length, mediana(taxas));
     if (f.fora) {
       repetidos.forEach((i) => suspeitas.add(i));
-      falhas.push({ tipo: 'repetidos', observado: repetidos.length / agora.length, esperado: mediana(taxas), desvios: f.desvios, linhas: new Set(repetidos) });
+      falhas.push({ tipo: 'repetidos', observado: repetidos.length / agora.length, esperado: mediana(taxas), desvios: f.desvios, pedidos: repetidos.length });
     }
   }
 
@@ -140,13 +140,13 @@ export function conferirDado(base, metrica, leitura) {
     const f = compararTaxa(agora.erradas.length, agora.n, esperado);
     if (!f.fora) continue;
     agora.erradas.forEach((i) => suspeitas.add(i));
-    falhas.push({ tipo: regra.tipo, observado: agora.erradas.length / agora.n, esperado, desvios: f.desvios, linhas: new Set(agora.erradas) });
+    falhas.push({ tipo: regra.tipo, observado: agora.erradas.length / agora.n, esperado, desvios: f.desvios, pedidos: agora.erradas.length });
   }
 
-  const passo = metrica.nome === 'aprovacao' ? passoSeguinte(base, semana, referencia) : null;
-  const corrigido = falhas.length ? semFalhas(base, metrica, leitura, linhas, vazios, suspeitas) : null;
+  const passo = metrica.nome === 'aprovacao' ? passoSeguinte(base, leitura) : null;
+  const corrigido = falhas.length ? semFalhas(base, metrica, leitura, vazios, suspeitas) : null;
   // a aprovação tem prova própria: se foi mesmo o pagamento, a postagem teria atrasado junto
-  const explica = falhas.length > 0 && (passo?.medido ? !passo.mudou : !!corrigido && !corrigido.fora);
+  const explica = falhas.length > 0 && (passo?.medido ? !passo.mudou : !!corrigido && !corrigido.fora && Math.abs(corrigido.desvios) <= Math.abs(leitura.desvios) / 2);
   return { falhas, passo, corrigido, explica };
 }
 
@@ -161,27 +161,24 @@ function compararTaxa(casos, n, esperada) {
  * O passo seguinte da operação sentiu? Compara a parte dos pedidos postada em até 3 dias
  * da compra, só para compras que já tiveram esses 3 dias.
  * @param {import('./base.js').Base} base
- * @param {number} semana
- * @param {number[]} referencia
+ * @param {import('./carta.js').Leitura} leitura
  * @returns {PassoSeguinte}
  */
-function passoSeguinte(base, semana, referencia) {
-  /** @type {Map<number, { n: number, c: number }>} */
-  const conta = new Map([...referencia, semana].map((s) => [s, { n: 0, c: 0 }]));
+function passoSeguinte(base, leitura) {
+  const serie = Array.from({ length: leitura.semana + 1 }, (_, s) => ({ semana: s, numerador: 0, denominador: 0, quadrados: 0 }));
   for (let i = 0; i < base.n; i++) {
-    const r = conta.get(Math.floor((base.diaCompra[i] + PRAZO_DE_POSTAGEM) / 7));
-    if (!r) continue;
-    r.n++;
-    if (base.diaPostagem[i] !== N16 && base.diaPostagem[i] - base.diaCompra[i] <= PRAZO_DE_POSTAGEM) r.c++;
+    const p = serie[Math.floor((base.diaCompra[i] + PRAZO_DE_POSTAGEM) / 7)];
+    if (!p) continue;
+    p.denominador++;
+    if (base.diaPostagem[i] !== N16 && base.diaPostagem[i] - base.diaCompra[i] <= PRAZO_DE_POSTAGEM) p.numerador++;
   }
-  const serie = Array.from({ length: semana + 1 }, (_, s) => {
-    const r = conta.get(s) ?? { n: 0, c: 0 };
-    return { semana: s, numerador: r.c, denominador: r.n, quadrados: r.c };
-  });
-  const l = lerSemana({ nome: 'aprovacao', tipo: 'taxa', frente: 'entrega', dia: '', melhor: 'sobe', piso: 0.05, parcela: () => 0 }, serie, semana);
+  const l = reler(POSTADOS, serie, leitura);
   if (!l) return { medido: false, observado: NaN, esperado: NaN, desvios: 0, mudou: false };
   return { medido: true, observado: l.valor, esperado: l.esperado, desvios: l.desvios, mudou: l.fora && l.ruim };
 }
+
+/** @type {import('./catalogo.js').Metrica} */
+const POSTADOS = { nome: 'aprovacao', tipo: 'taxa', frente: 'entrega', dia: '', melhor: 'sobe', piso: 0.05, parcela: () => 0 };
 
 /**
  * Refaz a leitura da semana sem as falhas: dia sem registro recebe o volume normal, e
@@ -189,27 +186,16 @@ function passoSeguinte(base, semana, referencia) {
  * @param {import('./base.js').Base} base
  * @param {import('./catalogo.js').Metrica} metrica
  * @param {import('./carta.js').Leitura} leitura
- * @param {Map<number, number[]>} linhas
  * @param {Buraco[]} vazios
  * @param {Set<number>} suspeitas
  */
-function semFalhas(base, metrica, leitura, linhas, vazios, suspeitas) {
-  const semanas = [...leitura.referencia, leitura.semana];
+function semFalhas(base, metrica, leitura, vazios, suspeitas) {
   const dias = new Set(vazios.map((v) => v.dia));
-  const serie = Array.from({ length: leitura.semana + 1 }, (_, s) => ({ semana: s, numerador: 0, denominador: 0, quadrados: 0 }));
-  for (const s of semanas) {
-    for (const i of linhas.get(s) ?? []) {
-      if (suspeitas.has(i) || dias.has(base[metrica.dia][i])) continue;
-      const v = metrica.parcela(base, i);
-      serie[s].numerador += v;
-      serie[s].quadrados += v * v;
-      serie[s].denominador++;
-    }
-  }
+  const serie = serieSemanal(base, metrica, leitura.semana, (i) => !suspeitas.has(i) && !dias.has(base[metrica.dia][i]));
   if (metrica.tipo === 'soma') {
     const agora = serie[leitura.semana];
     const porPedido = valorDe(metrica, agora) / Math.max(1, agora.denominador);
     agora.numerador += vazios.reduce((t, v) => t + v.esperado, 0) * porPedido;
   }
-  return lerSemana(metrica, serie, leitura.semana);
+  return reler(metrica, serie, leitura);
 }

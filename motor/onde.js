@@ -23,8 +23,8 @@ export const MAX_CONJUNTO = 5;
 const APOIO = 30;
 /** Uma explicação localizada precisa dar conta da maior parte do desvio. */
 const EXPLICA_MINIMO = 0.5;
-/** O resto precisa ter se movido menos que metade do que o recorte se moveu, com 95% de confiança. */
-const CONTAGIO_MAXIMO = 0.5;
+/** O resto precisa ter se movido menos que um terço do que o recorte se moveu, com 95% de confiança. */
+const CONTAGIO_MAXIMO = 1 / 3;
 const CONFIANCA = 1.64;
 
 /** @type {Record<Dimensao, (b: import('./base.js').Base, i: number) => number>} */
@@ -232,12 +232,55 @@ export function acharOnde(base, metrica, leitura, so = () => true) {
   // dentro do recorte achado, há um recorte menor que concentra tudo?
   const dentro = filtrar(base, filtros);
   const a = agora.filter(dentro), b = antes.map((l) => l.filter(dentro));
-  const menor = passa(a, b, null, DIMENSOES.filter((d) => d !== melhor.dimensao))
-    .find((v) => v.localiza && v.explica >= 0.8 && v.peso <= 0.7);
+  const outras = DIMENSOES.filter((d) => d !== melhor.dimensao);
+  const novo = b.every((l) => l.length === 0);
+  const menor = novo
+    ? dono(base, a, outras)
+    : passa(a, b, null, outras).find((v) => v.localiza && v.explica >= 0.8 && v.peso <= 0.7);
   if (menor) {
     filtros.push({ dimensao: menor.dimensao, valores: menor.conjunto });
     explica *= menor.explica;
     peso *= menor.peso;
   }
   return { escopo: 'localizada', filtros, explica, peso, resto: melhor.resto, foco: null, varreduras };
+}
+
+/**
+ * Recorte que não existia na referência: quem é o valor único por trás de quase tudo?
+ * @param {import('./base.js').Base} base
+ * @param {number[]} linhas
+ * @param {Dimensao[]} dimensoes
+ */
+function dono(base, linhas, dimensoes) {
+  for (const dimensao of /** @type {Dimensao[]} */ (['loja', 'categoria', 'uf'])) {
+    if (!dimensoes.includes(dimensao)) continue;
+    /** @type {Map<number, number>} */
+    const conta = new Map();
+    for (const i of linhas) conta.set(CHAVE[dimensao](base, i), (conta.get(CHAVE[dimensao](base, i)) ?? 0) + 1);
+    const [valor, n] = [...conta].sort((a, b) => b[1] - a[1])[0];
+    if (n / linhas.length >= 0.8) return { dimensao, conjunto: [valor], explica: n / linhas.length, peso: 1 };
+  }
+  return null;
+}
+
+/**
+ * Mede um recorte já escolhido em outra amostra dos pedidos. É o que confirma, numa metade,
+ * o que foi achado na outra.
+ * @param {import('./base.js').Base} base
+ * @param {import('./catalogo.js').Metrica} metrica
+ * @param {import('./carta.js').Leitura} leitura
+ * @param {Filtro[]} filtros
+ * @param {(i: number) => boolean} so
+ */
+export function medirRecorte(base, metrica, leitura, filtros, so) {
+  const linhas = linhasPorSemana(base, metrica);
+  const dentro = filtrar(base, filtros);
+  const r = celulasDe(base, metrica, (i) => (dentro(i) ? 1 : 0),
+    (linhas.get(leitura.semana) ?? []).filter(so), leitura.referencia.map((s) => (linhas.get(s) ?? []).filter(so)), null);
+  const eu = r?.celulas.find((c) => c.valor === 1), resto = r?.celulas.find((c) => c.valor === 0);
+  if (!r || !eu) return null;
+  const desvio = r.C1 - (metrica.tipo === 'soma' ? r.total : r.total * r.N1);
+  const passo = eu.observado / Math.max(eu.esperado, 1e-6) - 1;
+  const doResto = resto && resto.esperado > 0 ? resto.observado / resto.esperado - 1 : 0;
+  return { explica: desvio ? (eu.observado - eu.esperado) / desvio : 0, passo, contagio: passo ? doResto / passo : 0 };
 }
