@@ -1,0 +1,8 @@
+node_modules/
+dist/
+dados/brutos/
+.env
+*.log
+.DS_Store
+/avaliacao/.cache/
+/site/dist/
