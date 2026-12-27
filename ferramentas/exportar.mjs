@@ -13,10 +13,10 @@ const consulta = (sql) =>
     maxBuffer: 1 << 30, encoding: 'utf8',
   }).trimEnd().split('\n').map((l) => l.split('\t'));
 
-const lista = (campo) => consulta(
-  `select ${campo} from negocio.pedidos group by 1 order by count(*) desc, 1`).map((r) => r[0]);
+const lista = (dimensao) => consulta(
+  `select nome from negocio.dicionario where dimensao = '${dimensao}' order by codigo`).map((r) => r[0]);
 const dicionario = {
-  uf: lista('uf'), ufLoja: lista('uf_loja'), categoria: lista('categoria'),
+  uf: lista('uf'), ufLoja: lista('ufLoja'), categoria: lista('categoria'),
   loja: lista('loja'), pagamento: lista('pagamento'),
 };
 const indice = Object.fromEntries(

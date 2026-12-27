@@ -1,1 +1,25 @@
-{"type":"module"}
+{
+  "name": "contraprova",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Quando um indicador do negócio muda, acha onde e por quê, testa a explicação e abre a ação. Fluxos n8n com motor próprio.",
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "fluxos": "node fluxos/montar.mjs",
+    "historia": "node avaliacao/historia.js",
+    "plantados": "node avaliacao/plantados.js",
+    "tipos": "tsc -p .",
+    "lint": "eslint .",
+    "test": "node --test testes/"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "esbuild": "^0.28.0",
+    "eslint": "^9.0.0",
+    "@eslint/js": "^9.0.0",
+    "globals": "^16.0.0",
+    "typescript": "^5.9.0"
+  }
+}

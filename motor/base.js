@@ -63,6 +63,22 @@ export function lerBase(buffer, linhas) {
 }
 
 /**
+ * Lê as colunas que o banco devolve em JSON (negocio.colunas).
+ * @param {{ n: number, [coluna: string]: any }} json
+ * @returns {Base}
+ */
+export function lerColunas(json) {
+  /** @type {Base} */
+  const base = { n: json.n };
+  for (const { nome, tipo } of COLUNAS) {
+    const coluna = new tipo(json.n), nulo = NULO[/** @type {'Int16Array'} */ (tipo.name)];
+    for (let i = 0; i < json.n; i++) coluna[i] = json[nome][i] ?? nulo;
+    base[nome] = coluna;
+  }
+  return base;
+}
+
+/**
  * Cópia da base com o que se sabia no fim do dia `ate`. Um pedido entregue depois disso
  * aparece como ainda não entregue. É o que impede o replay de olhar o futuro.
  * @param {Base} base

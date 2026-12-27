@@ -111,3 +111,41 @@ select 'atraso', dia_entrega / 7, count(*) filter (where dia_entrega > dia_prome
 union all
 select 'detracao', dia_nota / 7, count(*) filter (where nota <= 2), count(*)
   from negocio.pedidos where dia_nota >= 0 group by 2;
+
+-- Código curto de cada valor, do mais comum ao mais raro. É o mesmo do arquivo compacto.
+drop materialized view if exists negocio.dicionario;
+create materialized view negocio.dicionario as
+with valores as (
+  select 'uf' as dimensao, uf::text as nome, count(*) as n from negocio.pedidos group by uf
+  union all select 'ufLoja', uf_loja::text, count(*) from negocio.pedidos group by uf_loja
+  union all select 'categoria', categoria, count(*) from negocio.pedidos group by categoria
+  union all select 'loja', loja, count(*) from negocio.pedidos group by loja
+  union all select 'pagamento', pagamento, count(*) from negocio.pedidos group by pagamento
+)
+select dimensao, nome, (row_number() over (partition by dimensao order by n desc, nome) - 1)::int as codigo from valores;
+create unique index on negocio.dicionario (dimensao, nome);
+
+-- Os pedidos em colunas, em um JSON só: o formato que o motor lê. Uma linha por coluna sai
+-- muito mais leve que um item do n8n por pedido.
+create or replace function negocio.colunas(ate int, desde int) returns json
+language sql stable as $$
+  select json_build_object(
+    'n', count(*),
+    'valor', json_agg((p.valor * 100)::int order by p.id), 'pago', json_agg((p.pago * 100)::int order by p.id),
+    'diaCompra', json_agg(p.dia_compra order by p.id), 'diaAprovacao', json_agg(p.dia_aprovacao order by p.id),
+    'diaPostagem', json_agg(p.dia_postagem order by p.id), 'diaEntrega', json_agg(p.dia_entrega order by p.id),
+    'diaPrometido', json_agg(p.dia_prometido order by p.id),
+    'hAprovacao', json_agg(p.h_aprovacao order by p.id), 'hPostagem', json_agg(p.h_postagem order by p.id),
+    'hEntrega', json_agg(p.h_entrega order by p.id),
+    'diaNotaEnviada', json_agg(p.dia_nota_enviada order by p.id), 'diaNota', json_agg(p.dia_nota order by p.id),
+    'loja', json_agg(l.codigo order by p.id), 'uf', json_agg(u.codigo order by p.id),
+    'ufLoja', json_agg(ul.codigo order by p.id), 'categoria', json_agg(c.codigo order by p.id),
+    'pagamento', json_agg(g.codigo order by p.id), 'itens', json_agg(p.itens order by p.id),
+    'nota', json_agg(p.nota order by p.id))
+  from negocio.ate(ate, desde) p
+  join negocio.dicionario l  on l.dimensao = 'loja' and l.nome = p.loja
+  join negocio.dicionario u  on u.dimensao = 'uf' and u.nome = p.uf
+  join negocio.dicionario ul on ul.dimensao = 'ufLoja' and ul.nome = p.uf_loja
+  join negocio.dicionario c  on c.dimensao = 'categoria' and c.nome = p.categoria
+  join negocio.dicionario g  on g.dimensao = 'pagamento' and g.nome = p.pagamento
+$$;
