@@ -82,3 +82,46 @@ begin
     semanas = excluded.semanas, dentro = excluded.dentro, filtros = excluded.filtros;
   return (select count(*) from contraprova.casos where estado = 'aberto');
 end $$;
+
+-- Comentários de quem deu nota 1 ou 2 no recorte do caso, e o que o banco sabia do pedido
+-- no dia da avaliação. O texto do cliente não sai do banco de quem roda o fluxo.
+create or replace function contraprova.comentarios(semana int, filtros jsonb, maximo int)
+returns table (pedido_id int, comentario text, recebeu boolean, atrasou boolean, ia_url text, ia_modelo text) language sql stable as $$
+  select p.id, p.comentario, coalesce(p.dia_entrega <= p.dia_nota, false), coalesce(p.dia_entrega > p.dia_prometido, false),
+         (select valor from contraprova.ajustes where chave = 'ia_url'), (select valor from contraprova.ajustes where chave = 'ia_modelo')
+  from negocio.pedidos p
+  where p.dia_nota between semana * 7 and semana * 7 + 6 and p.nota <= 2 and p.comentario is not null
+    and not exists (
+      select 1 from jsonb_array_elements(filtros) f
+      where jsonb_array_length(f->'valores') > 0
+        and not (f->'valores' @> to_jsonb(case f->>'dimensao'
+          when 'rota' then (p.uf <> p.uf_loja)::int
+          else (select d.codigo from negocio.dicionario d where d.dimensao = f->>'dimensao' and d.nome = case f->>'dimensao'
+                 when 'uf' then p.uf when 'ufLoja' then p.uf_loja when 'categoria' then p.categoria when 'loja' then p.loja else p.pagamento end) end)))
+  -- ordem fixa e sem relação com o conteúdo, para a amostra ser sempre a mesma
+  order by md5(p.id::text) limit maximo $$;
+
+create or replace function contraprova.laudo_para_escrever(qual int)
+returns table (laudo_id int, laudo jsonb, dicionario json, vozes json, ia_url text, ia_modelo text, pedir_decisao text) language sql stable as $$
+  select l.id, l.laudo,
+         (select json_object_agg(dimensao, nomes) from (
+            select dimensao, json_agg(case when dimensao = 'loja' then left(nome, 6) else nome end order by codigo) as nomes from negocio.dicionario group by 1) d),
+         coalesce((select json_agg(v) from (select tema, count(*)::int as clientes, count(*) filter (where bate_com_o_fato)::int as batem
+                    from contraprova.vozes where vozes.laudo_id = l.id group by 1) v), '[]'),
+         (select valor from contraprova.ajustes where chave = 'ia_url'), (select valor from contraprova.ajustes where chave = 'ia_modelo'),
+         (select valor from contraprova.ajustes where chave = 'pedir_decisao')
+  from contraprova.laudos l where l.id = qual $$;
+
+-- Duas semanas seguidas na faixa resolvem a ação. Quatro sem voltar dizem que ela não teve efeito.
+create or replace function contraprova.guardar_retorno(qual int, s int, r jsonb)
+returns table (acao_id int, semana int, voltou boolean, estado text) language plpgsql as $$
+begin
+  insert into contraprova.retornos values (qual, s, (r->>'valor')::float8, (r->>'esperado')::float8, (r->>'inferior')::float8, (r->>'superior')::float8, (r->>'voltou')::boolean)
+  on conflict on constraint retornos_pkey do update set valor = excluded.valor, voltou = excluded.voltou;
+  update contraprova.acoes a set estado = case
+      when (select count(*) = 2 and bool_and(x.voltou) from (select t.voltou from contraprova.retornos t where t.acao_id = qual order by t.semana desc limit 2) x) then 'resolvida'
+      when (select count(*) = 4 and not bool_or(x.voltou) from (select t.voltou from contraprova.retornos t where t.acao_id = qual order by t.semana desc limit 4) x) then 'sem_efeito'
+      else a.estado end
+  where a.id = qual;
+  return query select t.acao_id, t.semana, t.voltou, a.estado from contraprova.retornos t join contraprova.acoes a on a.id = t.acao_id where t.acao_id = qual and t.semana = s;
+end $$;

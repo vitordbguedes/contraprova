@@ -97,31 +97,47 @@ export function vigiar(base, metrica, leitura) {
   return propria?.fora && propria.ruim ? { nivel: 'recorte', leitura: propria, onde } : null;
 }
 
+/** @typedef {NonNullable<ReturnType<typeof vigiar>>} Achado */
+
+/** Pedidos do recorte, nos casos de recorte. Nos de total, todos. @param {import('./base.js').Base} base @param {Achado} achado */
+function alvo(base, { nivel, onde }) {
+  if (nivel === 'total') return base;
+  const dentro = filtrar(base, onde.filtros);
+  return recortar(base, Array.from({ length: base.n }, (_, i) => i).filter(dentro));
+}
+
+/** Contraprova 1. @param {import('./base.js').Base} base @param {import('./catalogo.js').Metrica} metrica @param {Achado} achado */
+export const provarDado = (base, metrica, achado) => conferirDado(alvo(base, achado), metrica, achado.leitura);
+
+/** Contraprova 3. @param {import('./base.js').Base} base @param {import('./catalogo.js').Metrica} metrica @param {Achado} achado */
+export const provarCalendario = (base, metrica, achado) => testarCalendario(alvo(base, achado), metrica, achado.leitura);
+
+/** Por qual mecanismo mudou, dentro do recorte e fora dele. @param {import('./base.js').Base} base @param {import('./catalogo.js').Metrica} metrica @param {Achado} achado */
+export function provarMecanismo(base, metrica, { leitura, onde }) {
+  const dentro = filtrar(base, onde.filtros.filter((f) => f.valores.length));
+  return {
+    como: acharComo(base, metrica, leitura, dentro),
+    comoNoResto: onde.escopo === 'localizada' ? acharComo(base, metrica, leitura, (i) => !dentro(i)) : null,
+  };
+}
+
 /**
- * Investiga um caso aberto, do dado ao parecer.
+ * Investiga um caso aberto, do dado ao parecer. No n8n, cada linha daqui é um nó.
  *
  * @param {import('./base.js').Base} base o que se sabia no fim da semana, com 30 semanas de histórico
  * @param {import('./catalogo.js').Metrica} metrica
  * @param {import('./carta.js').Leitura} total leitura do indicador inteiro
- * @param {NonNullable<ReturnType<typeof vigiar>>} caso
+ * @param {Achado} achado
  */
-export function investigar(base, metrica, total, { nivel, leitura, onde }) {
-  const filtros = onde.filtros.filter((f) => f.valores.length);
-  const dentro = filtrar(base, filtros);
-  // caso de recorte: dado e calendário são conferidos só com os pedidos do recorte
-  const alvo = nivel === 'recorte' ? recortar(base, linhasDe(base, dentro)) : base;
+export function investigar(base, metrica, total, achado) {
   return concluir(base, metrica, total, {
-    nivel, leitura, onde,
-    obvia: leituraObvia(base, metrica, nivel === 'recorte' ? { ...total, sentido: leitura.sentido } : total),
-    dado: conferirDado(alvo, metrica, leitura),
-    calendario: testarCalendario(alvo, metrica, leitura),
-    como: acharComo(base, metrica, leitura, dentro),
-    comoNoResto: onde.escopo === 'localizada' ? acharComo(base, metrica, leitura, (i) => !dentro(i)) : null,
+    ...achado,
+    dado: provarDado(base, metrica, achado),
+    calendario: provarCalendario(base, metrica, achado),
+    obvia: leituraObvia(base, metrica, { ...total, sentido: achado.leitura.sentido }),
+    ...provarMecanismo(base, metrica, achado),
   });
 }
-
-/** @param {import('./base.js').Base} base @param {(i: number) => boolean} dentro */
-const linhasDe = (base, dentro) => Array.from({ length: base.n }, (_, i) => i).filter(dentro);
 
 /**
  * Aplica as contraprovas ao que foi achado e fecha o parecer.

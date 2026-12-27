@@ -1,0 +1,522 @@
+{
+  "id": "contraprova4LaudoE",
+  "name": "Contraprova 4 · Laudo escrito",
+  "active": false,
+  "nodes": [
+    {
+      "id": "contraprova4LaudoE-nota",
+      "name": "Nota",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -430
+      ],
+      "parameters": {
+        "content": "## 4 · Laudo escrito\nA IA escreve três frases só com as evidências. Todo número é conferido. Se não passar em duas tentativas, vai o texto de reserva, montado sem IA.",
+        "width": 520,
+        "height": 140,
+        "color": 7
+      }
+    },
+    {
+      "id": "contraprova4LaudoE-1",
+      "name": "Recebe o laudo",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "laudo_id",
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "contraprova4LaudoE-2",
+      "name": "Buscar o laudo",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select * from contraprova.laudo_para_escrever($1::int)",
+        "options": {
+          "queryReplacement": "={{ [$json.laudo_id] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "contraprovaPg",
+          "name": "Postgres da Contraprova"
+        }
+      },
+      "position": [
+        230,
+        0
+      ]
+    },
+    {
+      "id": "contraprova4LaudoE-3",
+      "name": "Separar as evidências",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "// Gerado de motor/ por fluxos/montar.mjs. As linhas deste nó estão no fim.\nvar motor = (() => {\n  var __defProp = Object.defineProperty;\n  var __getOwnPropDesc = Object.getOwnPropertyDescriptor;\n  var __getOwnPropNames = Object.getOwnPropertyNames;\n  var __hasOwnProp = Object.prototype.hasOwnProperty;\n  var __export = (target, all) => {\n    for (var name in all)\n      __defProp(target, name, { get: all[name], enumerable: true });\n  };\n  var __copyProps = (to, from, except, desc) => {\n    if (from && typeof from === \"object\" || typeof from === \"function\") {\n      for (let key of __getOwnPropNames(from))\n        if (!__hasOwnProp.call(to, key) && key !== except)\n          __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });\n    }\n    return to;\n  };\n  var __toCommonJS = (mod) => __copyProps(__defProp({}, \"__esModule\", { value: true }), mod);\n\n  // <stdin>\n  var stdin_exports = {};\n  __export(stdin_exports, {\n    prepararEscrita: () => prepararEscrita\n  });\n\n  // motor/conferencia.js\n  function pedirTexto({ titulo: titulo2, fazer: fazer2, evidencias: evidencias2, inconclusivo, erros = [] }) {\n    const sistema = [\n      \"Você escreve para quem decide em uma operação de loja online. Escreva em português do Brasil, direto, sem jargão.\",\n      \"Escreva exatamente 3 frases curtas: o que mudou, por que mudou, o que fazer.\",\n      'Use só as evidências. Em cada frase, liste em \"fatos\" os códigos das evidências usadas.',\n      \"Copie os números como estão. Não some, não arredonde, não invente número, nome ou causa.\",\n      inconclusivo ? \"Este caso é inconclusivo: diga que ainda não dá para afirmar a causa e o que já foi descartado.\" : \"Na segunda frase, diga a causa apontada no parecer.\",\n      \"Não ponha os códigos das evidências dentro do texto.\"\n    ].join(\"\\n\");\n    const usuario = `Parecer: ${titulo2}.\nAção proposta: ${fazer2}\n\nEvidências:\n${evidencias2.map((e) => `${e.id}: ${e.texto}`).join(\"\\n\")}${erros.length ? `\n\nA versão anterior foi recusada. Corrija: ${erros.map((e) => `na frase ${e.frase + 1}, \"${e.trecho}\" não está nas evidências citadas`).join(\"; \")}.` : \"\"}`;\n    return [{ role: \"system\", content: sistema }, { role: \"user\", content: usuario }];\n  }\n  var FORMATO_DO_TEXTO = {\n    type: \"object\",\n    additionalProperties: false,\n    required: [\"frases\"],\n    properties: { frases: { type: \"array\", minItems: 3, maxItems: 3, items: { type: \"object\", additionalProperties: false, required: [\"texto\", \"fatos\"], properties: { texto: { type: \"string\" }, fatos: { type: \"array\", minItems: 1, items: { type: \"string\" } } } } } }\n  };\n\n  // motor/base.js\n  var NULO = { Int16Array: -32768, Int32Array: -2147483648, Uint8Array: 255, Uint16Array: 65535 };\n  var NULO16 = NULO.Int16Array;\n  var DIA_ZERO = Date.UTC(2017, 0, 2);\n  var data = (dia) => new Date(DIA_ZERO + dia * 864e5).toISOString().slice(0, 10);\n\n  // motor/nomes.js\n  var CATEGORIAS = {\n    cama_mesa_banho: [\"cama, mesa e banho\", \"bed, bath and table\"],\n    beleza_saude: [\"beleza e saúde\", \"health and beauty\"],\n    esporte_lazer: [\"esporte e lazer\", \"sports and leisure\"],\n    informatica_acessorios: [\"acessórios de informática\", \"computer accessories\"],\n    moveis_decoracao: [\"móveis e decoração\", \"furniture and decor\"],\n    utilidades_domesticas: [\"utilidades domésticas\", \"housewares\"],\n    relogios_presentes: [\"relógios e presentes\", \"watches and gifts\"],\n    telefonia: [\"telefonia\", \"telephony\"],\n    automotivo: [\"automotivo\", \"automotive\"],\n    brinquedos: [\"brinquedos\", \"toys\"],\n    cool_stuff: [\"novidades\", \"cool stuff\"],\n    ferramentas_jardim: [\"ferramentas e jardim\", \"garden tools\"],\n    perfumaria: [\"perfumaria\", \"perfumery\"],\n    bebes: [\"bebês\", \"baby\"],\n    eletronicos: [\"eletrônicos\", \"electronics\"],\n    papelaria: [\"papelaria\", \"stationery\"],\n    sem_categoria: [\"sem categoria\", \"no category\"],\n    fashion_bolsas_e_acessorios: [\"bolsas e acessórios\", \"bags and accessories\"],\n    pet_shop: [\"pet shop\", \"pet shop\"],\n    moveis_escritorio: [\"móveis de escritório\", \"office furniture\"],\n    consoles_games: [\"consoles e games\", \"consoles and games\"],\n    malas_acessorios: [\"malas e acessórios\", \"luggage\"],\n    eletrodomesticos: [\"eletrodomésticos\", \"home appliances\"],\n    construcao_ferramentas_construcao: [\"ferramentas de construção\", \"construction tools\"],\n    eletroportateis: [\"eletroportáteis\", \"small appliances\"],\n    instrumentos_musicais: [\"instrumentos musicais\", \"musical instruments\"],\n    livros_interesse_geral: [\"livros de interesse geral\", \"general interest books\"],\n    casa_construcao: [\"casa e construção\", \"home construction\"],\n    alimentos: [\"alimentos\", \"food\"],\n    moveis_sala: [\"móveis de sala\", \"living room furniture\"],\n    casa_conforto: [\"casa e conforto\", \"home comfort\"],\n    audio: [\"áudio\", \"audio\"],\n    bebidas: [\"bebidas\", \"drinks\"],\n    market_place: [\"marketplace\", \"marketplace\"],\n    livros_tecnicos: [\"livros técnicos\", \"technical books\"],\n    climatizacao: [\"climatização\", \"air conditioning\"],\n    moveis_cozinha_area_de_servico_jantar_e_jardim: [\"móveis de cozinha e jardim\", \"kitchen and garden furniture\"],\n    fashion_calcados: [\"calçados\", \"shoes\"],\n    eletrodomesticos_2: [\"eletrodomésticos (2)\", \"home appliances (2)\"],\n    industria_comercio_e_negocios: [\"indústria e negócios\", \"industry and business\"],\n    construcao_ferramentas_iluminacao: [\"iluminação\", \"lighting tools\"],\n    alimentos_bebidas: [\"alimentos e bebidas\", \"food and drinks\"],\n    telefonia_fixa: [\"telefonia fixa\", \"landline phones\"],\n    artes: [\"artes\", \"art\"],\n    construcao_ferramentas_jardim: [\"ferramentas de jardim\", \"garden construction tools\"],\n    agro_industria_e_comercio: [\"agro e indústria\", \"agro and industry\"],\n    pcs: [\"computadores\", \"computers\"],\n    construcao_ferramentas_seguranca: [\"ferramentas de segurança\", \"safety tools\"],\n    sinalizacao_e_seguranca: [\"sinalização e segurança\", \"signs and safety\"],\n    artigos_de_natal: [\"artigos de Natal\", \"Christmas items\"],\n    fashion_underwear_e_moda_praia: [\"moda praia e íntima\", \"underwear and beachwear\"],\n    fashion_roupa_masculina: [\"roupa masculina\", \"men's clothing\"],\n    construcao_ferramentas_ferramentas: [\"ferramentas\", \"tools\"],\n    moveis_quarto: [\"móveis de quarto\", \"bedroom furniture\"],\n    tablets_impressao_imagem: [\"tablets e impressão\", \"tablets and printing\"],\n    portateis_casa_forno_e_cafe: [\"portáteis de cozinha\", \"ovens and coffee makers\"],\n    cine_foto: [\"cine e foto\", \"film and photo\"],\n    dvds_blu_ray: [\"DVDs e Blu-ray\", \"DVDs and Blu-ray\"],\n    livros_importados: [\"livros importados\", \"imported books\"],\n    artigos_de_festas: [\"artigos de festa\", \"party supplies\"],\n    fashion_roupa_feminina: [\"roupa feminina\", \"women's clothing\"],\n    moveis_colchao_e_estofado: [\"colchões e estofados\", \"mattresses and upholstery\"],\n    musica: [\"música\", \"music\"],\n    flores: [\"flores\", \"flowers\"],\n    fraldas_higiene: [\"fraldas e higiene\", \"diapers and hygiene\"],\n    fashion_esporte: [\"moda esportiva\", \"sportswear\"],\n    artes_e_artesanato: [\"artesanato\", \"arts and crafts\"],\n    casa_conforto_2: [\"casa e conforto (2)\", \"home comfort (2)\"],\n    portateis_cozinha_e_preparadores_de_alimentos: [\"preparadores de alimentos\", \"food processors\"],\n    la_cuisine: [\"cozinha\", \"la cuisine\"],\n    cds_dvds_musicais: [\"CDs e DVDs musicais\", \"music CDs and DVDs\"],\n    fashion_roupa_infanto_juvenil: [\"roupa infantojuvenil\", \"children's clothing\"],\n    pc_gamer: [\"PC gamer\", \"gaming PCs\"],\n    seguros_e_servicos: [\"seguros e serviços\", \"insurance and services\"]\n  };\n  var PAGAMENTOS = {\n    credit_card: [\"cartão de crédito\", \"credit card\"],\n    boleto: [\"boleto\", \"boleto (bank slip)\"],\n    voucher: [\"voucher\", \"voucher\"],\n    debit_card: [\"cartão de débito\", \"debit card\"],\n    not_defined: [\"pagamento não definido\", \"undefined payment\"],\n    sem_pagamento: [\"sem pagamento\", \"no payment\"]\n  };\n  var FATORES = {\n    preparo: [\"tempo até a loja postar\", \"time for the store to ship\"],\n    transito: [\"tempo de transporte\", \"transport time\"],\n    promessa: [\"prazo prometido\", \"promised delivery time\"],\n    entrega: [\"situação da entrega\", \"delivery status\"],\n    experiencia: [\"nota na mesma situação de entrega\", \"score at the same delivery status\"],\n    lentidao: [\"demora no mesmo meio de pagamento\", \"delay within the same payment method\"],\n    meio: [\"troca de meio de pagamento\", \"shift between payment methods\"],\n    pedidos: [\"número de pedidos\", \"number of orders\"],\n    ticket: [\"valor médio do pedido\", \"average order value\"],\n    lojas: [\"lojas com venda\", \"stores with sales\"],\n    venda_por_loja: [\"pedidos por loja\", \"orders per store\"]\n  };\n  var EVENTOS = {\n    black_friday: [\"Black Friday\", \"Black Friday\"],\n    natal: [\"Natal\", \"Christmas\"],\n    dia_das_maes: [\"Dia das Mães\", \"Mother's Day\"],\n    dia_dos_pais: [\"Dia dos Pais\", \"Father's Day\"],\n    dia_dos_namorados: [\"Dia dos Namorados\", \"Brazilian Valentine's Day\"],\n    dia_das_criancas: [\"Dia das Crianças\", \"Children's Day\"],\n    confraternizacao: [\"Ano Novo\", \"New Year\"],\n    carnaval: [\"Carnaval\", \"Carnival\"],\n    cinzas: [\"Quarta-feira de Cinzas\", \"Ash Wednesday\"],\n    sexta_santa: [\"Sexta-feira Santa\", \"Good Friday\"],\n    tiradentes: [\"Tiradentes\", \"Tiradentes Day\"],\n    trabalho: [\"Dia do Trabalho\", \"Labor Day\"],\n    corpus_christi: [\"Corpus Christi\", \"Corpus Christi\"],\n    independencia: [\"Independência\", \"Independence Day\"],\n    aparecida: [\"Nossa Senhora Aparecida\", \"Our Lady of Aparecida\"],\n    finados: [\"Finados\", \"All Souls' Day\"],\n    republica: [\"Proclamação da República\", \"Republic Day\"]\n  };\n  var AREAS = {\n    checkout: [\"Produto e checkout\", \"Product and checkout\"],\n    logistica: [\"Logística\", \"Logistics\"],\n    lojas: [\"Operação de lojas\", \"Seller operations\"],\n    pagamentos: [\"Pagamentos\", \"Payments\"],\n    dados: [\"Dados\", \"Data\"],\n    catalogo: [\"Catálogo e qualidade\", \"Catalog and quality\"],\n    atendimento: [\"Atendimento\", \"Customer service\"],\n    comercial: [\"Comercial\", \"Commercial\"],\n    precos: [\"Preços\", \"Pricing\"],\n    planejamento: [\"Planejamento\", \"Planning\"]\n  };\n\n  // motor/texto.js\n  var n = (par, i) => par[i === \"pt\" ? 0 : 1];\n  var numero = (x, i, casas = 0) => x.toLocaleString(i === \"pt\" ? \"pt-BR\" : \"en-US\", { minimumFractionDigits: casas, maximumFractionDigits: casas });\n  var pct = (x, i, casas = 1) => `${numero(100 * x, i, casas)}%`;\n  var dataCurta = (dia, i) => {\n    const [a, m, d] = data(dia).split(\"-\");\n    return i === \"pt\" ? `${d}/${m}/${a}` : `${[\"Jan\", \"Feb\", \"Mar\", \"Apr\", \"May\", \"Jun\", \"Jul\", \"Aug\", \"Sep\", \"Oct\", \"Nov\", \"Dec\"][Number(m) - 1]} ${Number(d)}, ${a}`;\n  };\n  var juntar = (v, i) => v.length < 2 ? v.join(\"\") : `${v.slice(0, -1).join(\", \")} ${i === \"pt\" ? \"e\" : \"and\"} ${v[v.length - 1]}`;\n  function valor(metrica, v, i) {\n    if (metrica === \"pedidos\") return numero(v, i);\n    if (metrica === \"receita\") return `R$ ${numero(v, i)}`;\n    if (metrica === \"tempo\") return `${numero(v, i, 1)} ${i === \"pt\" ? \"dias\" : \"days\"}`;\n    return pct(v, i);\n  }\n  function lugar(filtros, dic, i) {\n    const pt = i === \"pt\";\n    return filtros.filter((f) => f.valores.length).map(({ dimensao, valores }) => {\n      if (dimensao === \"rota\") return valores.length > 1 ? pt ? \"todas as rotas\" : \"all routes\" : valores[0] ? pt ? \"entregas entre estados\" : \"deliveries between states\" : pt ? \"entregas dentro do estado\" : \"deliveries within the state\";\n      const nomes = valores.map((v) => dic[dimensao][v]);\n      if (dimensao === \"uf\") return juntar(nomes, i);\n      if (dimensao === \"ufLoja\") return pt ? `lojas de ${juntar(nomes, i)}` : `stores in ${juntar(nomes, i)}`;\n      if (dimensao === \"loja\") return `${pt ? nomes.length > 1 ? \"lojas\" : \"loja\" : nomes.length > 1 ? \"stores\" : \"store\"} ${juntar(nomes, i)}`;\n      const tabela = dimensao === \"categoria\" ? CATEGORIAS : PAGAMENTOS;\n      return juntar(nomes.map((x) => n(tabela[x] ?? [x, x], i)), i);\n    }).join(\", \");\n  }\n  var FRASE_VALOR = (\n        {\n      pedidos: [(v) => `foram ${v} pedidos`, (v) => `there were ${v} orders`],\n      receita: [(v) => `a receita foi de ${v}`, (v) => `revenue was ${v}`],\n      aprovacao: [(v) => `${v} dos pagamentos levaram mais de 24 horas para aprovar`, (v) => `${v} of payments took more than 24 hours to approve`],\n      tempo: [(v) => `a entrega levou ${v} em média`, (v) => `delivery took ${v} on average`],\n      atraso: [(v) => `${v} das entregas chegaram depois do prazo`, (v) => `${v} of deliveries arrived after the promised date`],\n      detracao: [(v) => `${v} das avaliações foram nota 1 ou 2`, (v) => `${v} of reviews gave 1 or 2 stars`]\n    }\n  );\n  var DO_QUE = (\n        {\n      pedidos: [\"dos pedidos\", \"of orders\"],\n      receita: [\"da receita\", \"of revenue\"],\n      aprovacao: [\"dos pagamentos\", \"of payments\"],\n      tempo: [\"das entregas\", \"of deliveries\"],\n      atraso: [\"das entregas\", \"of deliveries\"],\n      detracao: [\"das avaliações\", \"of reviews\"]\n    }\n  );\n  function medida(nome, v, i) {\n    if ([\"preparo\", \"transito\", \"promessa\"].includes(nome)) return `${numero(v, i, 1)} ${i === \"pt\" ? \"dias\" : \"days\"}`;\n    if (nome === \"ticket\") return `R$ ${numero(v, i)}`;\n    if (nome === \"pedidos\" || nome === \"lojas\") return numero(v, i);\n    if (nome === \"venda_por_loja\") return numero(v, i, 1);\n    return pct(v, i);\n  }\n  function evidencias(l, dic, i) {\n    const pt = i === \"pt\", m = l.metrica, onde = lugar(l.onde.filtros, dic, i);\n    const v = (\n            (x) => valor(m, x, i)\n    );\n    const semana = dataCurta(l.leitura.semana * 7, i);\n    const prova = Object.fromEntries(l.provas.map((p) => [p.id, p]));\n    const f = [];\n    const diz = (\n            (a2, b) => f.push(pt ? a2 : b)\n    );\n    const em = l.nivel === \"recorte\" ? pt ? `, em ${onde}` : `, for ${onde}` : \"\";\n    diz(\n      `Na semana de ${semana}${em}, ${FRASE_VALOR[m][0](v(l.leitura.valor))}. O esperado era ${v(l.leitura.esperado)}, com faixa de ${v(l.leitura.inferior)} a ${v(l.leitura.superior)}.`,\n      `In the week of ${semana}${em}, ${FRASE_VALOR[m][1](v(l.leitura.valor))}. The expected value was ${v(l.leitura.esperado)}, with a range of ${v(l.leitura.inferior)} to ${v(l.leitura.superior)}.`\n    );\n    if (l.nivel === \"recorte\") diz(`O total do país ficou na faixa: ${v(l.total.valor)}, para ${v(l.total.esperado)} esperado.`, `The national total stayed in range: ${v(l.total.valor)}, against ${v(l.total.esperado)} expected.`);\n    if (l.onde.escopo === \"localizada\") {\n      const sem = prova.sem_ele.numeros.sem;\n      if (l.nivel === \"total\") diz(`O grupo ${onde} concentra ${pct(Math.min(1, l.onde.explica), i, 0)} do desvio, com ${pct(l.onde.peso, i, 0)} ${n(DO_QUE[m], i)}.`, `The group ${onde} holds ${pct(Math.min(1, l.onde.explica), i, 0)} of the deviation, with ${pct(l.onde.peso, i, 0)} ${n(DO_QUE[m], i)}.`);\n      if (sem) diz(`Sem esse grupo, o indicador fica em ${v(sem.valor)}, com faixa de ${v(sem.inferior)} a ${v(sem.superior)}.`, `Without that group, the indicator is ${v(sem.valor)}, with a range of ${v(sem.inferior)} to ${v(sem.superior)}.`);\n    } else if (l.onde.escopo === \"geral\") {\n      const a2 = prova.resto.numeros.amplitude;\n      diz(\n        `A mudança aparece em ${a2.uf.mesmoLado} de ${a2.uf.total} estados e em ${a2.categoria.mesmoLado} de ${a2.categoria.total} categorias com volume, então não há um lugar só para apontar.`,\n        `The change shows up in ${a2.uf.mesmoLado} of ${a2.uf.total} states and ${a2.categoria.mesmoLado} of ${a2.categoria.total} categories with volume, so there is no single place to point at.`\n      );\n    } else diz(\"Nenhum grupo mudou por conta própria: o que mudou foi o peso de cada grupo no total.\", \"No group changed on its own: what changed was the weight of each group in the total.\");\n    if (l.onde.escopo !== \"mistura\") for (const x of l.como.fatores.slice(0, 3)) {\n      const nome = n(FATORES[x.nome], i), de = medida(x.nome, x.antes, i), para = medida(x.nome, x.agora, i), quanto = pct(x.fracao, i, 0);\n      if (x.fracao <= -0.02) diz(`${nome[0].toUpperCase()}${nome.slice(1)}: de ${de} para ${para}, o que puxou ${pct(-x.fracao, i, 0)} para o lado contrário.`, `${nome[0].toUpperCase()}${nome.slice(1)}: from ${de} to ${para}, which pulled ${pct(-x.fracao, i, 0)} the other way.`);\n      else if (x.fracao >= 0.02) diz(`${nome[0].toUpperCase()}${nome.slice(1)}: de ${de} para ${para}, o que responde por ${quanto} da mudança.`, `${nome[0].toUpperCase()}${nome.slice(1)}: from ${de} to ${para}, which accounts for ${quanto} of the change.`);\n      else diz(`${nome[0].toUpperCase()}${nome.slice(1)}: de ${de} para ${para}, quase sem efeito.`, `${nome[0].toUpperCase()}${nome.slice(1)}: from ${de} to ${para}, with almost no effect.`);\n    }\n    const causa = prova.resto.numeros.causa;\n    if (causa?.tambem) {\n      const nome = n(FATORES[causa.fator], i);\n      diz(\n        `Fora desse grupo o ${nome} também mudou, de ${medida(causa.fator, causa.resto.antes, i)} para ${medida(causa.fator, causa.resto.agora, i)}. O efeito apareceu primeiro em ${onde}, mas a causa está em todos.`,\n        `Outside that group the ${nome} also changed, from ${medida(causa.fator, causa.resto.antes, i)} to ${medida(causa.fator, causa.resto.agora, i)}. The effect showed up first in ${onde}, but the cause is everywhere.`\n      );\n    }\n    for (const x of l.dado.falhas) {\n      if (x.tipo === \"buraco\") {\n        const dias = juntar((x.dias ?? []).map((d) => dataCurta(d.dia, i)), i);\n        diz(`Quase não houve registro em ${dias}: ${numero(x.observado, i)} eventos, para ${numero(x.esperado, i)} esperados.`, `There was almost no record on ${dias}: ${numero(x.observado, i)} events, against ${numero(x.esperado, i)} expected.`);\n      } else if (x.tipo === \"cronologia\") diz(`${numero(x.pedidos ?? 0, i)} pedidos têm datas impossíveis, com a postagem antes da aprovação do pagamento: ${pct(x.observado, i)} da semana, para ${pct(x.esperado, i)} no normal.`, `${numero(x.pedidos ?? 0, i)} orders have impossible dates, shipped before the payment was approved: ${pct(x.observado, i)} of the week, against ${pct(x.esperado, i)} normally.`);\n      else if (x.tipo === \"repetidos\") diz(`${numero(x.pedidos ?? 0, i)} pedidos estão gravados em dobro: ${pct(x.observado, i)} da semana.`, `${numero(x.pedidos ?? 0, i)} orders are recorded twice: ${pct(x.observado, i)} of the week.`);\n      else diz(`Em ${pct(x.observado, i)} dos pedidos o valor pago não bate com o valor vendido, para ${pct(x.esperado, i)} no normal.`, `In ${pct(x.observado, i)} of orders the amount paid does not match the amount sold, against ${pct(x.esperado, i)} normally.`);\n    }\n    if (l.dado.passo?.medido) diz(`Na etapa seguinte, ${pct(l.dado.passo.observado, i)} dos pedidos foram postados em até 3 dias, para ${pct(l.dado.passo.esperado, i)} esperado: a operação ${l.dado.passo.mudou ? \"sentiu\" : \"não sentiu\"}.`, `In the next step, ${pct(l.dado.passo.observado, i)} of orders shipped within 3 days, against ${pct(l.dado.passo.esperado, i)} expected: the operation ${l.dado.passo.mudou ? \"felt it\" : \"did not feel it\"}.`);\n    if (!l.dado.falhas.length) diz(\"O registro da semana está inteiro: nenhum dia vazio e nenhuma data impossível.\", \"The records for the week are complete: no empty day and no impossible date.\");\n    const eventos = juntar(l.calendario.eventos.map((e) => n(EVENTOS[e], i)), i);\n    if (l.calendario.explica) diz(`A semana tem ${eventos}. Sem os dias da data, o indicador volta para a faixa.`, `The week has ${eventos}. Without those days, the indicator returns to the range.`);\n    else if (eventos) diz(l.calendario.medido ? `A semana tem ${eventos}, mas sem os dias da data o desvio continua.` : `A semana está perto de ${eventos}. Sem um ano anterior para comparar, não dá para medir quanto a data pesa.`, l.calendario.medido ? `The week has ${eventos}, but without those days the deviation remains.` : `The week is close to ${eventos}. Without a previous year to compare, its weight cannot be measured.`);\n    const a = l.acao.numeros;\n    if (l.acao.acao === \"rever_prazo\") {\n      diz(`Com prazo de ${a.prazoSugerido} dias no lugar de ${numero(a.prazoAgora, i)}, ${pct(a.atrasoComSugerido, i)} dessas mesmas entregas atrasariam, e não ${pct(a.atrasoAgora, i)}.`, `With a promise of ${a.prazoSugerido} days instead of ${numero(a.prazoAgora, i)}, ${pct(a.atrasoComSugerido, i)} of these same deliveries would be late, not ${pct(a.atrasoAgora, i)}.`);\n      if (a.proximos?.length) diz(`Já não cabem no prazo atual: ${juntar(a.proximos.slice(0, 4).map((x) => dic.uf[x.uf]), i)}.`, `Already too tight for the current promise: ${juntar(a.proximos.slice(0, 4).map((x) => dic.uf[x.uf]), i)}.`);\n    } else if (l.acao.acao === \"cobrar_transporte\") diz(`Há ${numero(a.naRua, i)} pedidos na rua: ${numero(a.vencidos, i)} já passaram do prazo e ${numero(a.vencendo, i)} vencem em até 3 dias.`, `There are ${numero(a.naRua, i)} orders in transit: ${numero(a.vencidos, i)} are already late and ${numero(a.vencendo, i)} are due within 3 days.`);\n    else if (l.acao.acao === \"destravar_postagem\") diz(`Há ${numero(a.parados, i)} pedidos pagos há 4 dias ou mais sem postagem.`, `There are ${numero(a.parados, i)} orders paid for 4 days or more and not shipped.`);\n    else if (l.acao.acao === \"procurar_quem_nao_recebeu\") diz(`Dos ${numero(a.detratores, i)} clientes que deram nota 1 ou 2, ${numero(a.semReceber, i)} ainda não tinham recebido o pedido.`, `Of the ${numero(a.detratores, i)} customers who gave 1 or 2 stars, ${numero(a.semReceber, i)} had not received the order yet.`);\n    else if (l.acao.acao === \"falar_com_lojas\" && a.pararam) diz(`${numero(a.pararam, i)} lojas que vendiam toda semana não venderam nada. Juntas faziam ${numero(a.vendiam, i)} pedidos por semana.`, `${numero(a.pararam, i)} stores that sold every week sold nothing. Together they made ${numero(a.vendiam, i)} orders a week.`);\n    const vezes = prova.repete.numeros.vezes;\n    diz(\n      [\"A explicação não se repetiu quando os pedidos foram divididos em duas metades.\", \"A explicação se repetiu em só uma das duas metades dos pedidos.\", \"A mesma explicação apareceu nas duas metades dos pedidos, separadas ao meio.\"][vezes],\n      [\"The explanation did not repeat when the orders were split in two halves.\", \"The explanation repeated in only one of the two halves of the orders.\", \"The same explanation showed up in both halves of the orders.\"][vezes]\n    );\n    return f.map((texto, k) => ({ id: `E${k + 1}`, texto }));\n  }\n  function titulo(l, dic, i) {\n    const pt = i === \"pt\", onde = lugar(l.onde.filtros, dic, i), local = l.onde.escopo === \"localizada\", subiu = l.leitura.sentido === \"acima\";\n    const varios = l.onde.filtros.length === 1 && l.onde.filtros[0].valores.length > 1;\n    const em = local ? pt ? ` em ${onde}` : ` in ${onde}` : pt ? \" no país todo\" : \" nationwide\";\n    if (l.parecer.firmeza === \"inconclusiva\") return pt ? \"Ainda não dá para afirmar a causa\" : \"The cause cannot be stated yet\";\n    const t = (\n            {\n        registro: [\"O registro falhou, o negócio não mudou\", \"The records failed, the business did not change\"],\n        calendario: [`Pico de ${juntar(l.calendario.eventos.map((e) => EVENTOS[e][0]), i)}, já esperado`, `${juntar(l.calendario.eventos.map((e) => EVENTOS[e][1]), i)} peak, as expected`],\n        promessa: l.parecer.causaEspalhada ? [`O prazo prometido encurtou no país todo e ${onde} ${varios ? \"sentiram\" : \"sentiu\"} primeiro`, `The promised time got shorter nationwide and ${onde} felt it first`] : [`O prazo prometido encurtou${em}`, `The promised time got shorter${em}`],\n        transito: subiu ? [`O transporte ficou mais lento${em}`, `Transport got slower${em}`] : [`O transporte ficou mais rápido${em}`, `Transport got faster${em}`],\n        preparo: subiu ? [`As lojas demoraram mais para postar${local ? `: ${onde}` : \"\"}`, `Stores took longer to ship${local ? `: ${onde}` : \"\"}`] : [\"As lojas postaram mais rápido\", \"Stores shipped faster\"],\n        entrega: subiu ? [`A nota caiu porque o pedido não chegou${local ? ` (${onde})` : \"\"}`, `Scores fell because orders did not arrive${local ? ` (${onde})` : \"\"}`] : [\"A nota subiu porque o pedido chegou\", \"Scores rose because orders arrived\"],\n        experiencia: subiu ? [`A nota caiu sem culpa da entrega${em}`, `Scores fell and delivery is not to blame${em}`] : [\"A nota subiu com a mesma entrega\", \"Scores rose with the same delivery\"],\n        lentidao: subiu ? [`A aprovação do pagamento ficou mais lenta: ${onde || \"todos os meios\"}`, `Payment approval got slower: ${onde || \"all methods\"}`] : [\"A aprovação do pagamento ficou mais rápida\", \"Payment approval got faster\"],\n        meio: [\"Mudou o meio de pagamento, não a aprovação\", \"The payment mix changed, not the approval\"],\n        mistura: [\"Mudou o peso de cada grupo, não o desempenho\", \"The mix changed, not the performance\"],\n        ticket: subiu ? [`O valor médio do pedido subiu${em}`, `Average order value went up${em}`] : [`O valor médio do pedido caiu${em}`, `Average order value fell${em}`],\n        pedidos: subiu ? [local ? `Venda nova: ${onde}` : \"Vieram mais pedidos no país todo\", local ? `New sales: ${onde}` : \"More orders nationwide\"] : [`Vieram menos pedidos${em}`, `Fewer orders${em}`],\n        lojas: subiu ? [`Mais lojas venderam${em}`, `More stores made sales${em}`] : [`Menos lojas venderam${em}`, `Fewer stores made sales${em}`],\n        venda_por_loja: subiu ? [`Cada loja vendeu mais${em}`, `Each store sold more${em}`] : [`Cada loja vendeu menos${em}`, `Each store sold less${em}`],\n        mais_de_uma: [\"Mais de uma causa ao mesmo tempo\", \"More than one cause at once\"]\n      }\n    );\n    return n(t[l.parecer.causa] ?? t.mais_de_uma, i);\n  }\n  function fazer(l, dic, i) {\n    const a = l.acao.numeros, onde = lugar(l.onde.filtros, dic, i);\n    const x = (\n            (v) => numero(v ?? 0, i)\n    );\n    const t = (\n            {\n        rever_prazo: [`Voltar o prazo de ${onde} para ${a.prazoSugerido} dias e parar de encurtar nos outros estados.`, `Set the promise for ${onde} back to ${a.prazoSugerido} days and stop shortening it in the other states.`],\n        cobrar_transporte: [`Avisar os ${x(a.vencidos + a.vencendo)} clientes fora ou perto do prazo e abrir ocorrência com a transportadora.`, `Warn the ${x(a.vencidos + a.vencendo)} customers past or near the promised date and open a case with the carrier.`],\n        destravar_postagem: [`Cobrar a postagem dos ${x(a.parados)} pedidos parados, começando pelas lojas com mais fila.`, `Chase the ${x(a.parados)} orders waiting to ship, starting with the stores with the longest queue.`],\n        abrir_chamado_pagamento: [\"Abrir chamado com a operadora de pagamento, com os horários da demora.\", \"Open a ticket with the payment provider, with the times of the delay.\"],\n        acompanhar_meio: [\"Acompanhar a troca de meio de pagamento por mais uma semana.\", \"Follow the payment mix for one more week.\"],\n        reprocessar_registro: [\"Não mexer na operação. Corrigir o registro e refazer o indicador.\", \"Leave the operation alone. Fix the records and recompute the indicator.\"],\n        procurar_quem_nao_recebeu: [`Procurar os ${x(a.semReceber)} clientes que avaliaram mal e ainda esperam o pedido.`, `Contact the ${x(a.semReceber)} customers who scored low and are still waiting.`],\n        revisar_produto: [`Revisar anúncio e qualidade: ${onde || \"categorias com mais notas baixas\"}.`, `Review listing and quality: ${onde || \"categories with the most low scores\"}.`],\n        conferir_preco: [`Conferir o preço cadastrado: ${onde || \"todas as categorias\"}.`, `Check the listed price: ${onde || \"all categories\"}.`],\n        falar_com_lojas: [a.pararam ? `Falar com as ${x(a.pararam)} lojas que pararam de vender e procurar uma causa de fora.` : \"Falar com as maiores lojas e procurar uma causa de fora.\", a.pararam ? `Talk to the ${x(a.pararam)} stores that stopped selling and look for an outside cause.` : \"Talk to the largest stores and look for an outside cause.\"],\n        guardar_para_o_proximo_ano: [\"Nada a corrigir. Guardar a curva para planejar a próxima data.\", \"Nothing to fix. Keep the curve to plan the next date.\"],\n        acompanhar_mistura: [\"Acompanhar o peso de cada grupo por mais uma semana.\", \"Follow the weight of each group for one more week.\"],\n        investigar_a_mao: [\"Investigar à mão, a partir do que já foi descartado.\", \"Investigate by hand, starting from what has been ruled out.\"],\n        entender_o_ganho: [\"Nada a corrigir. Registrar o que melhorou e ver se dá para manter.\", \"Nothing to fix. Record what improved and see if it can be kept.\"]\n      }\n    );\n    return n(t[l.acao.acao], i);\n  }\n  function resumir(l, dic, i) {\n    const e = evidencias(l, dic, i);\n    return `${titulo(l, dic, i)}. ${e[0].texto} ${fazer(l, dic, i)} ${i === \"pt\" ? \"Responsável\" : \"Owner\"}: ${n(AREAS[l.acao.area], i)}, ${i === \"pt\" ? \"prazo de\" : \"due in\"} ${l.acao.prazoDias} ${i === \"pt\" ? l.acao.prazoDias > 1 ? \"dias\" : \"dia\" : l.acao.prazoDias > 1 ? \"days\" : \"day\"}.`;\n  }\n\n  // motor/escrita.js\n  var SEM_DECISAO = [\"entender_o_ganho\", \"guardar_para_o_proximo_ano\"];\n  function prepararEscrita(laudo, dicionario, vozes, modelo) {\n    const lista = evidencias(laudo, dicionario, \"pt\");\n    const lidos = vozes.reduce((s, v) => s + v.clientes, 0), nao = vozes.find((v) => v.tema === \"nao_recebeu\");\n    if (lidos && nao) lista.push({ id: `E${lista.length + 1}`, texto: `De ${numero(lidos, \"pt\")} comentários lidos, ${numero(nao.clientes, \"pt\")} dizem que o pedido não chegou, e em ${numero(nao.batem, \"pt\")} deles o banco confirma.` });\n    const inconclusivo = laudo.parecer.firmeza === \"inconclusiva\";\n    const contexto = { titulo: titulo(laudo, dicionario, \"pt\"), fazer: fazer(laudo, dicionario, \"pt\"), evidencias: lista, inconclusivo };\n    return { contexto, modelo, reserva: resumir(laudo, dicionario, \"pt\"), pede_acao: !SEM_DECISAO.includes(laudo.acao.acao), pedido: montar(modelo, contexto) };\n  }\n  var montar = (modelo, contexto) => ({\n    model: modelo,\n    temperature: 0,\n    max_tokens: 500,\n    messages: pedirTexto(contexto),\n    response_format: { type: \"json_schema\", json_schema: { name: \"laudo\", strict: true, schema: FORMATO_DO_TEXTO } }\n  });\n  return __toCommonJS(stdin_exports);\n})();\n\n// O que este nó faz\nconst { prepararEscrita } = motor;\nconst { laudo_id, laudo, dicionario, vozes, ia_url, ia_modelo, pedir_decisao } = $input.first().json;\nreturn [{ json: { laudo_id, ia_url, pedir_decisao, ...prepararEscrita(laudo, dicionario, vozes, ia_modelo) } }];\n"
+      },
+      "position": [
+        460,
+        0
+      ]
+    },
+    {
+      "id": "contraprova4LaudoE-4",
+      "name": "Pede ação?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.pede_acao }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        }
+      },
+      "position": [
+        690,
+        0
+      ]
+    },
+    {
+      "id": "contraprova4LaudoE-5",
+      "name": "Escrever o resumo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.ia_url }}/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.pedido) }}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "contraprovaIa",
+          "name": "Chave do serviço de IA"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput",
+      "position": [
+        920,
+        -80
+      ]
+    },
+    {
+      "id": "contraprova4LaudoE-6",
+      "name": "Conferir cada número",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "// Gerado de motor/ por fluxos/montar.mjs. As linhas deste nó estão no fim.\nvar motor = (() => {\n  var __defProp = Object.defineProperty;\n  var __getOwnPropDesc = Object.getOwnPropertyDescriptor;\n  var __getOwnPropNames = Object.getOwnPropertyNames;\n  var __hasOwnProp = Object.prototype.hasOwnProperty;\n  var __export = (target, all) => {\n    for (var name in all)\n      __defProp(target, name, { get: all[name], enumerable: true });\n  };\n  var __copyProps = (to, from, except, desc) => {\n    if (from && typeof from === \"object\" || typeof from === \"function\") {\n      for (let key of __getOwnPropNames(from))\n        if (!__hasOwnProp.call(to, key) && key !== except)\n          __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });\n    }\n    return to;\n  };\n  var __toCommonJS = (mod) => __copyProps(__defProp({}, \"__esModule\", { value: true }), mod);\n\n  // <stdin>\n  var stdin_exports = {};\n  __export(stdin_exports, {\n    conferirEscrita: () => conferirEscrita\n  });\n\n  // motor/conferencia.js\n  var NUMERO = /\\d+(?:\\.\\d{3})+(?:,\\d+)?|\\d+(?:,\\d+)?/g;\n  var UFS = /\\b(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)\\b/g;\n  var CERTEZA = /\\b(comprovad[oa]|com certeza|sem dúvida|certamente|confirmad[oa])\\b/gi;\n  var numeros = (t) => (t.match(NUMERO) ?? []).map((x) => ({ texto: x, valor: Number(x.replace(/\\./g, \"\").replace(\",\", \".\")) }));\n  function bate(dito, prova) {\n    const casas = (dito.texto.split(\",\")[1] ?? \"\").length;\n    return Math.abs(dito.valor - prova) <= 0.5 * 10 ** -casas + 1e-9;\n  }\n  function conferirTexto(texto, evidencias2, { inconclusivo = false } = {}) {\n    const porId = new Map(evidencias2.map((e) => [e.id, e.texto]));\n    const tudo = evidencias2.map((e) => e.texto).join(\" \");\n    const semProva = [];\n    let total = 0;\n    texto.frases.forEach((f, k) => {\n      const citadas = f.fatos.filter((id) => porId.has(id));\n      if (!citadas.length || citadas.length < f.fatos.length) semProva.push({ frase: k, trecho: f.fatos.join(\", \") || \"-\", motivo: \"fato\" });\n      const provas = numeros(citadas.map((id) => porId.get(id)).join(\" \")).map((x) => x.valor);\n      for (const dito of numeros(f.texto.replace(/\\[?\\bE\\d+\\b\\]?/g, \"\"))) {\n        total++;\n        if (!provas.some((p) => bate(dito, p))) semProva.push({ frase: k, trecho: dito.texto, motivo: \"numero\" });\n      }\n      for (const uf of f.texto.match(UFS) ?? []) if (!new RegExp(`\\\\b${uf}\\\\b`).test(tudo)) semProva.push({ frase: k, trecho: uf, motivo: \"nome\" });\n      if (inconclusivo) for (const c of f.texto.match(CERTEZA) ?? []) semProva.push({ frase: k, trecho: c, motivo: \"certeza\" });\n    });\n    const ruins = semProva.filter((x) => x.motivo === \"numero\").length;\n    return { aprovado: texto.frases.length > 0 && semProva.length === 0, numeros: total, comProva: total - ruins, semProva };\n  }\n  function pedirTexto({ titulo: titulo2, fazer: fazer2, evidencias: evidencias2, inconclusivo, erros = [] }) {\n    const sistema = [\n      \"Você escreve para quem decide em uma operação de loja online. Escreva em português do Brasil, direto, sem jargão.\",\n      \"Escreva exatamente 3 frases curtas: o que mudou, por que mudou, o que fazer.\",\n      'Use só as evidências. Em cada frase, liste em \"fatos\" os códigos das evidências usadas.',\n      \"Copie os números como estão. Não some, não arredonde, não invente número, nome ou causa.\",\n      inconclusivo ? \"Este caso é inconclusivo: diga que ainda não dá para afirmar a causa e o que já foi descartado.\" : \"Na segunda frase, diga a causa apontada no parecer.\",\n      \"Não ponha os códigos das evidências dentro do texto.\"\n    ].join(\"\\n\");\n    const usuario = `Parecer: ${titulo2}.\nAção proposta: ${fazer2}\n\nEvidências:\n${evidencias2.map((e) => `${e.id}: ${e.texto}`).join(\"\\n\")}${erros.length ? `\n\nA versão anterior foi recusada. Corrija: ${erros.map((e) => `na frase ${e.frase + 1}, \"${e.trecho}\" não está nas evidências citadas`).join(\"; \")}.` : \"\"}`;\n    return [{ role: \"system\", content: sistema }, { role: \"user\", content: usuario }];\n  }\n  var FORMATO_DO_TEXTO = {\n    type: \"object\",\n    additionalProperties: false,\n    required: [\"frases\"],\n    properties: { frases: { type: \"array\", minItems: 3, maxItems: 3, items: { type: \"object\", additionalProperties: false, required: [\"texto\", \"fatos\"], properties: { texto: { type: \"string\" }, fatos: { type: \"array\", minItems: 1, items: { type: \"string\" } } } } } }\n  };\n\n  // motor/base.js\n  var NULO = { Int16Array: -32768, Int32Array: -2147483648, Uint8Array: 255, Uint16Array: 65535 };\n  var NULO16 = NULO.Int16Array;\n  var DIA_ZERO = Date.UTC(2017, 0, 2);\n\n  // motor/escrita.js\n  var montar = (modelo, contexto) => ({\n    model: modelo,\n    temperature: 0,\n    max_tokens: 500,\n    messages: pedirTexto(contexto),\n    response_format: { type: \"json_schema\", json_schema: { name: \"laudo\", strict: true, schema: FORMATO_DO_TEXTO } }\n  });\n  function conferirEscrita({ contexto, modelo }, resposta, tentativa) {\n    let texto = { frases: [] };\n    try {\n      texto = JSON.parse(resposta.choices[0].message.content);\n    } catch {\n    }\n    const conferencia = conferirTexto(texto, contexto.evidencias, { inconclusivo: contexto.inconclusivo });\n    const uso = { entrada: resposta?.usage?.prompt_tokens ?? null, saida: resposta?.usage?.completion_tokens ?? null, ms: resposta?.timings ? Math.round(resposta.timings.prompt_ms + resposta.timings.predicted_ms) : null };\n    return { tentativa, texto: texto.frases.map((f) => f.texto).join(\" \"), frases: texto.frases, conferencia, uso, pedido: montar(modelo, { ...contexto, erros: conferencia.semProva }) };\n  }\n  return __toCommonJS(stdin_exports);\n})();\n\n// O que este nó faz\nconst { conferirEscrita } = motor;\nconst inicial = $('Separar as evidências').first().json;\nreturn [{ json: { ...inicial, ...conferirEscrita(inicial, $json, $runIndex + 1) } }];\n"
+      },
+      "position": [
+        1150,
+        -80
+      ]
+    },
+    {
+      "id": "contraprova4LaudoE-7",
+      "name": "Registrar a conferência",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "insert into contraprova.conferencias (laudo_id, tentativa, texto, numeros, com_prova, sem_prova, aprovado, tokens_entrada, tokens_saida, ms)\nvalues ($1::int, $2::int, $3, $4::int, $5::int, $6::jsonb, $7::boolean, $8::int, $9::int, $10::int)",
+        "options": {
+          "queryReplacement": "={{ [$json.laudo_id, $json.tentativa, $json.texto, $json.conferencia.numeros, $json.conferencia.comProva, JSON.stringify($json.conferencia.semProva), $json.conferencia.aprovado, $json.uso.entrada, $json.uso.saida, $json.uso.ms] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "contraprovaPg",
+          "name": "Postgres da Contraprova"
+        }
+      },
+      "position": [
+        1380,
+        -240
+      ]
+    },
+    {
+      "id": "contraprova4LaudoE-8",
+      "name": "Todo número tem prova?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.conferencia.aprovado }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        }
+      },
+      "position": [
+        1380,
+        -80
+      ]
+    },
+    {
+      "id": "contraprova4LaudoE-9",
+      "name": "Ainda dá para tentar?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.tentativa < 2 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        }
+      },
+      "position": [
+        1610,
+        40
+      ]
+    },
+    {
+      "id": "contraprova4LaudoE-10",
+      "name": "Usar o texto de reserva",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const { laudo_id, reserva, pedir_decisao, pede_acao } = $json;\nreturn [{ json: { laudo_id, pedir_decisao, pede_acao, texto: reserva, escrito_por: 'reserva' } }];\n"
+      },
+      "position": [
+        1840,
+        120
+      ]
+    },
+    {
+      "id": "contraprova4LaudoE-11",
+      "name": "Guardar o texto",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "update contraprova.laudos set texto = $2, escrito_por = $3 where id = $1::int\nreturning id as laudo_id, $4::boolean as pede_decisao",
+        "options": {
+          "queryReplacement": "={{ [$json.laudo_id, $json.texto, $json.escrito_por ?? 'ia', $json.pede_acao && $json.pedir_decisao === 'sim'] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "contraprovaPg",
+          "name": "Postgres da Contraprova"
+        }
+      },
+      "position": [
+        2070,
+        0
+      ]
+    },
+    {
+      "id": "contraprova4LaudoE-12",
+      "name": "Precisa de uma pessoa?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.pede_decisao }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        }
+      },
+      "position": [
+        2300,
+        0
+      ]
+    },
+    {
+      "id": "contraprova4LaudoE-13",
+      "name": "Pedir a decisão",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "contraprova5Decisa",
+          "cachedResultName": "5 · Decisão e ação"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false,
+          "value": {
+            "laudo_id": "={{ $json.laudo_id }}"
+          },
+          "schema": [
+            {
+              "id": "laudo_id",
+              "displayName": "laudo_id",
+              "type": "number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "position": [
+        2530,
+        -80
+      ]
+    }
+  ],
+  "connections": {
+    "Recebe o laudo": {
+      "main": [
+        [
+          {
+            "node": "Buscar o laudo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar o laudo": {
+      "main": [
+        [
+          {
+            "node": "Separar as evidências",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Separar as evidências": {
+      "main": [
+        [
+          {
+            "node": "Pede ação?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pede ação?": {
+      "main": [
+        [
+          {
+            "node": "Escrever o resumo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Usar o texto de reserva",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escrever o resumo": {
+      "main": [
+        [
+          {
+            "node": "Conferir cada número",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conferir cada número": {
+      "main": [
+        [
+          {
+            "node": "Registrar a conferência",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Todo número tem prova?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Todo número tem prova?": {
+      "main": [
+        [
+          {
+            "node": "Guardar o texto",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ainda dá para tentar?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ainda dá para tentar?": {
+      "main": [
+        [
+          {
+            "node": "Escrever o resumo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Usar o texto de reserva",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Usar o texto de reserva": {
+      "main": [
+        [
+          {
+            "node": "Guardar o texto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar o texto": {
+      "main": [
+        [
+          {
+            "node": "Precisa de uma pessoa?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Precisa de uma pessoa?": {
+      "main": [
+        [
+          {
+            "node": "Pedir a decisão",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo",
+    "callerPolicy": "workflowsFromSameOwner",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all",
+    "saveManualExecutions": true,
+    "errorWorkflow": "contraprova9Falhas"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}
