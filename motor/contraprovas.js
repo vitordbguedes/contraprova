@@ -1,10 +1,11 @@
 // @ts-check
+import { recortar } from './base.js';
 import { eventosEntre } from './calendario.js';
 import { LARGURA, reler } from './carta.js';
 import { linhasPorSemana, serieSemanal } from './catalogo.js';
 import { acharComo } from './como.js';
 import { conferirDado } from './dado.js';
-import { CHAVE, DIMENSOES, acharOnde, celulasDe, filtrar, medirRecorte } from './onde.js';
+import { CHAVE, DIMENSOES, FORCA_MINIMA, acharOnde, celulasDe, filtrar, medirRecorte } from './onde.js';
 
 /**
  * As contraprovas. Cada uma é uma pergunta feita para derrubar a explicação.
@@ -70,41 +71,76 @@ export function testarCalendario(base, metrica, leitura) {
   return { eventos: ids, medido: !!semOsDias, explica: voltou(semOsDias, leitura), semOsDias };
 }
 
-/** @typedef {{ causa: string, alcance: 'localizada'|'geral'|'mistura', firmeza: 'firme'|'ressalva'|'inconclusiva', faltou: IdProva[] }} Parecer */
+/**
+ * alcance: onde o efeito aparece. causaEspalhada: o efeito está num recorte, mas a causa está em todos.
+ * @typedef {{ causa: string, alcance: 'localizada'|'geral'|'mistura', causaEspalhada: boolean, firmeza: 'firme'|'ressalva'|'inconclusiva', faltou: IdProva[] }} Parecer
+ */
 
 /**
- * Investiga uma semana fora da faixa, do dado ao parecer.
+ * Decide se a semana abre caso. Primeiro o total. Se ele está na faixa, procura um recorte
+ * que piorou sozinho: São Paulo pode dobrar o atraso sem o país sair da faixa.
+ *
+ * @param {import('./base.js').Base} base
+ * @param {import('./catalogo.js').Metrica} metrica
+ * @param {import('./carta.js').Leitura} leitura
+ * @returns {{ nivel: 'total'|'recorte', leitura: import('./carta.js').Leitura, onde: import('./onde.js').Onde } | null}
+ */
+export function vigiar(base, metrica, leitura) {
+  if (leitura.fora) return { nivel: 'total', leitura, onde: acharOnde(base, metrica, leitura) };
+  if (!metrica.recortes) return null;
+  /** @type {import('./carta.js').Leitura} */
+  const paraRuim = { ...leitura, sentido: metrica.melhor === 'desce' ? 'acima' : 'abaixo', ruim: true };
+  const onde = acharOnde(base, metrica, paraRuim);
+  if (onde.escopo !== 'localizada') return null;
+  // o recorte precisa sair da própria faixa, na própria carta
+  const propria = reler(metrica, serieSemanal(base, metrica, leitura.semana, filtrar(base, onde.filtros)), leitura);
+  return propria?.fora && propria.ruim ? { nivel: 'recorte', leitura: propria, onde } : null;
+}
+
+/**
+ * Investiga um caso aberto, do dado ao parecer.
  *
  * @param {import('./base.js').Base} base o que se sabia no fim da semana, com 30 semanas de histórico
  * @param {import('./catalogo.js').Metrica} metrica
- * @param {import('./carta.js').Leitura} leitura
+ * @param {import('./carta.js').Leitura} total leitura do indicador inteiro
+ * @param {NonNullable<ReturnType<typeof vigiar>>} caso
  */
-export function investigar(base, metrica, leitura) {
-  const obvia = leituraObvia(base, metrica, leitura);
-  const dado = conferirDado(base, metrica, leitura);
-  const calendario = testarCalendario(base, metrica, leitura);
-  const onde = acharOnde(base, metrica, leitura);
-  const como = acharComo(base, metrica, leitura, filtrar(base, onde.filtros.filter((f) => f.valores.length)));
-  return concluir(base, metrica, leitura, { obvia, dado, calendario, onde, como });
+export function investigar(base, metrica, total, { nivel, leitura, onde }) {
+  const filtros = onde.filtros.filter((f) => f.valores.length);
+  const dentro = filtrar(base, filtros);
+  // caso de recorte: dado e calendário são conferidos só com os pedidos do recorte
+  const alvo = nivel === 'recorte' ? recortar(base, linhasDe(base, dentro)) : base;
+  return concluir(base, metrica, total, {
+    nivel, leitura, onde,
+    obvia: leituraObvia(base, metrica, nivel === 'recorte' ? { ...total, sentido: leitura.sentido } : total),
+    dado: conferirDado(alvo, metrica, leitura),
+    calendario: testarCalendario(alvo, metrica, leitura),
+    como: acharComo(base, metrica, leitura, dentro),
+    comoNoResto: onde.escopo === 'localizada' ? acharComo(base, metrica, leitura, (i) => !dentro(i)) : null,
+  });
 }
+
+/** @param {import('./base.js').Base} base @param {(i: number) => boolean} dentro */
+const linhasDe = (base, dentro) => Array.from({ length: base.n }, (_, i) => i).filter(dentro);
 
 /**
  * Aplica as contraprovas ao que foi achado e fecha o parecer.
  * @param {import('./base.js').Base} base
  * @param {import('./catalogo.js').Metrica} metrica
- * @param {import('./carta.js').Leitura} leitura
- * @param {{ obvia: ReturnType<typeof leituraObvia>, dado: import('./dado.js').Conferencia, calendario: ReturnType<typeof testarCalendario>, onde: import('./onde.js').Onde, como: import('./como.js').Como }} achado
+ * @param {import('./carta.js').Leitura} total
+ * @param {{ nivel: 'total'|'recorte', leitura: import('./carta.js').Leitura, obvia: ReturnType<typeof leituraObvia>, dado: import('./dado.js').Conferencia, calendario: ReturnType<typeof testarCalendario>, onde: import('./onde.js').Onde, como: import('./como.js').Como, comoNoResto: import('./como.js').Como | null }} achado
  */
-export function concluir(base, metrica, leitura, { obvia, dado, calendario, onde, como }) {
+export function concluir(base, metrica, total, { nivel, leitura, obvia, dado, calendario, onde, como, comoNoResto }) {
   const localizada = onde.escopo === 'localizada';
   const dentro = filtrar(base, onde.filtros.filter((f) => f.valores.length));
-  const semEle = localizada ? reler(metrica, serieSemanal(base, metrica, leitura.semana, (i) => !dentro(i)), leitura) : null;
-  const repete = repetir(base, metrica, leitura, onde, como);
+  const sem = localizada ? reler(metrica, serieSemanal(base, metrica, leitura.semana, (i) => !dentro(i)), leitura) : null;
+  const so = localizada ? reler(metrica, serieSemanal(base, metrica, leitura.semana, dentro), leitura) : null;
+  const soEle = nivel === 'recorte' ? !!so?.fora && !sem?.fora : voltou(sem, leitura);
+  const repete = repetir(base, metrica, { ...total, sentido: leitura.sentido }, onde, como);
 
   const mesmoLugar = localizada && onde.filtros[0].dimensao === obvia.onde.dimensao
     && onde.filtros[0].valores.length === 1 && onde.filtros[0].valores[0] === obvia.onde.valores[0];
-  // "resto" é o grupo de controle: quem não está no recorte
-  const seguiuIgual = localizada ? !!onde.resto?.parado : false;
+  const espalha = causaNoResto(como, comoNoResto);
 
   /** @type {Prova[]} */
   const provas = [
@@ -112,24 +148,38 @@ export function concluir(base, metrica, leitura, { obvia, dado, calendario, onde
     { id: 'acaso', resultado: 'passou', numeros: { desvios: leitura.desvios, limite: LARGURA, valor: leitura.valor, inferior: leitura.inferior, superior: leitura.superior } },
     { id: 'calendario', resultado: calendario.explica ? 'derrubou' : calendario.medido ? 'passou' : 'ressalva', numeros: { eventos: calendario.eventos, semOsDias: resumo(calendario.semOsDias) } },
     { id: 'tamanho', resultado: mesmoLugar ? 'passou' : 'derrubou', numeros: { ...obvia } },
-    { id: 'sem_ele', resultado: !localizada ? 'fora' : voltou(semEle, leitura) ? 'passou' : 'ressalva', numeros: { sem: resumo(semEle) } },
-    { id: 'resto', resultado: localizada ? (seguiuIgual ? 'passou' : 'ressalva') : 'derrubou', numeros: { resto: onde.resto, amplitude: localizada ? null : amplitude(onde, leitura) } },
+    { id: 'sem_ele', resultado: !localizada ? 'fora' : soEle ? 'passou' : 'ressalva', numeros: { sem: resumo(sem), so: resumo(so) } },
+    { id: 'resto', resultado: localizada && !espalha?.tambem ? 'passou' : 'derrubou', numeros: { resto: onde.resto, causa: espalha, amplitude: localizada ? null : amplitude(onde, leitura) } },
     { id: 'regua', resultado: como.principal === 'promessa' || onde.escopo === 'mistura' ? 'derrubou' : 'passou', numeros: { fatores: como.fatores } },
     { id: 'repete', resultado: repete.vezes === 2 ? 'passou' : 'ressalva', numeros: repete },
   ];
-  return { metrica: metrica.nome, leitura, obvia, dado, calendario, onde, como, provas, parecer: fechar({ dado, calendario, onde, como, provas, repete }) };
+  return { metrica: metrica.nome, nivel, total, leitura, obvia, dado, calendario, onde, como, provas, parecer: fechar({ dado, calendario, onde, como, provas, repete, espalha }) };
 }
 
-/** @param {{ dado: import('./dado.js').Conferencia, calendario: ReturnType<typeof testarCalendario>, onde: import('./onde.js').Onde, como: import('./como.js').Como, provas: Prova[], repete: { vezes: number } }} a @returns {Parecer} */
-function fechar({ dado, calendario, onde, como, provas, repete }) {
+/**
+ * A causa também está em quem ficou de fora? O efeito pode aparecer primeiro num lugar e a
+ * causa estar em todos: prazo encurtado no país inteiro estoura antes onde a folga é menor.
+ * @param {import('./como.js').Como} como
+ * @param {import('./como.js').Como | null} noResto
+ */
+function causaNoResto(como, noResto) {
+  if (!noResto || !['preparo', 'transito', 'promessa'].includes(como.principal ?? '')) return null;
+  const a = como.fatores.find((f) => f.nome === como.principal), b = noResto.fatores.find((f) => f.nome === como.principal);
+  if (!a || !b || a.agora === a.antes) return null;
+  const proporcao = (b.agora - b.antes) / (a.agora - a.antes);
+  return { fator: a.nome, aqui: { antes: a.antes, agora: a.agora }, resto: { antes: b.antes, agora: b.agora }, proporcao, tambem: proporcao >= 0.5 };
+}
+
+/** @param {{ dado: import('./dado.js').Conferencia, calendario: ReturnType<typeof testarCalendario>, onde: import('./onde.js').Onde, como: import('./como.js').Como, provas: Prova[], repete: { vezes: number }, espalha: ReturnType<typeof causaNoResto> }} a @returns {Parecer} */
+function fechar({ dado, calendario, onde, como, provas, repete, espalha }) {
   const faltou = provas.filter((p) => p.resultado === 'ressalva').map((p) => p.id);
-  if (dado.explica) return { causa: 'registro', alcance: onde.escopo, firmeza: 'firme', faltou: [] };
-  if (calendario.explica) return { causa: 'calendario', alcance: 'geral', firmeza: 'firme', faltou: [] };
+  if (dado.explica) return { causa: 'registro', alcance: onde.escopo, firmeza: 'firme', causaEspalhada: false, faltou: [] };
+  if (calendario.explica) return { causa: 'calendario', alcance: 'geral', firmeza: 'firme', causaEspalhada: false, faltou: [] };
   const causa = onde.escopo === 'mistura' ? 'mistura' : como.principal ?? 'mais_de_uma';
   // sem repetir em nenhuma das metades, ou sem lugar e sem mecanismo, não há o que afirmar
   const sozinha = onde.escopo === 'geral' && !como.principal;
   const firmeza = repete.vezes === 0 || sozinha ? 'inconclusiva' : faltou.includes('repete') || faltou.includes('sem_ele') && onde.escopo === 'localizada' ? 'ressalva' : 'firme';
-  return { causa, alcance: onde.escopo, firmeza, faltou };
+  return { causa, alcance: onde.escopo, causaEspalhada: !!espalha?.tambem, firmeza, faltou };
 }
 
 /**
@@ -147,13 +197,13 @@ function repetir(base, metrica, leitura, onde, como) {
   for (const metade of [0, 1]) {
     const aqui = /** @param {number} i */ (i) => (i & 1) === metade, la = /** @param {number} i */ (i) => (i & 1) !== metade;
     const meia = metrica.tipo === 'soma' ? { ...leitura, valor: leitura.valor / 2, esperado: leitura.esperado / 2 } : leitura;
-    const achado = acharOnde(base, metrica, meia, aqui);
+    const achado = acharOnde(base, metrica, meia, { so: aqui, minimo: FORCA_MINIMA / 2 });
     let igual;
     if (onde.escopo === 'localizada') {
       // o recorte achado aqui precisa explicar o desvio lá, com o resto parado
       const filtros = achado.escopo === 'localizada' ? achado.filtros.slice(0, 1) : [];
       const m = filtros.length ? medirRecorte(base, metrica, leitura, filtros, la) : null;
-      igual = !!m && m.explica >= 0.5 && m.contagio <= 0.5 && filtros[0].dimensao === onde.filtros[0].dimensao;
+      igual = !!m && (!leitura.fora || m.explica >= 0.5) && m.passo * (leitura.sentido === 'acima' ? 1 : -1) > 0 && m.contagio <= 0.5 && filtros[0].dimensao === onde.filtros[0].dimensao;
       explicado.push(m?.explica ?? 0);
     } else {
       igual = achado.escopo === onde.escopo;

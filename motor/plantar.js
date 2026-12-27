@@ -26,9 +26,9 @@ export const PROBLEMAS = {
   // a loja demorou mais para postar
   preparo: { metrica: 'atraso', dia: 'diaEntrega', causa: 'preparo', unidade: 'dias', dimensoes: ['ufLoja', 'categoria'] },
   // o pagamento demorou de verdade, e a postagem esperou
-  pagamento: { metrica: 'aprovacao', dia: 'diaAprovacao', causa: 'lentidao', unidade: 'parte', dimensoes: ['pagamento', 'uf'] },
+  pagamento: { metrica: 'aprovacao', dia: 'diaAprovacao', causa: 'lentidao', unidade: 'parte', dimensoes: ['uf'] },
   // o pagamento foi normal, só o carimbo de aprovação saiu tarde
-  carimbo: { metrica: 'aprovacao', dia: 'diaAprovacao', causa: 'registro', unidade: 'parte', dimensoes: ['pagamento', 'uf'] },
+  carimbo: { metrica: 'aprovacao', dia: 'diaAprovacao', causa: 'registro', unidade: 'parte', dimensoes: ['uf'] },
   // o produto veio ruim: a entrega foi a mesma, a nota caiu
   produto: { metrica: 'detracao', dia: 'diaNota', causa: 'experiencia', unidade: 'parte', dimensoes: ['categoria'] },
   // pedidos não chegaram e o cliente avaliou mal

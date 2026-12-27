@@ -7,6 +7,9 @@ const N16 = NULO.Int16Array;
  * desvio que merece a atenção de alguém (piso). Abaixo do piso não há caso, mesmo que a
  * estatística acuse: significância sem relevância vira alarme que ninguém lê.
  *
+ * recortes: além do total, vigia estados, lojas, categorias e meios de pagamento. O tempo de
+ * entrega fica de fora porque poucos pacotes perdidos movem a média de um recorte pequeno.
+ *
  * tipo soma:  valor = soma na semana
  * tipo taxa:  valor = eventos / total na semana
  * tipo media: valor = média na semana
@@ -14,7 +17,7 @@ const N16 = NULO.Int16Array;
  * @typedef {'pedidos'|'receita'|'aprovacao'|'tempo'|'atraso'|'detracao'} NomeMetrica
  * @typedef {{
  *   nome: NomeMetrica, tipo: 'soma'|'taxa'|'media', frente: 'vendas'|'pagamento'|'entrega'|'cliente',
- *   dia: string, melhor: 'sobe'|'desce', piso: number,
+ *   dia: string, melhor: 'sobe'|'desce', piso: number, recortes?: boolean,
  *   parcela: (b: import('./base.js').Base, i: number) => number
  * }} Metrica
  */
@@ -22,15 +25,15 @@ const N16 = NULO.Int16Array;
 /** @type {Record<NomeMetrica, Metrica>} */
 export const METRICAS = {
   pedidos: {
-    nome: 'pedidos', tipo: 'soma', frente: 'vendas', dia: 'diaCompra', melhor: 'sobe', piso: 0.1,
+    nome: 'pedidos', tipo: 'soma', frente: 'vendas', dia: 'diaCompra', melhor: 'sobe', piso: 0.1, recortes: true,
     parcela: () => 1,
   },
   receita: {
-    nome: 'receita', tipo: 'soma', frente: 'vendas', dia: 'diaCompra', melhor: 'sobe', piso: 0.1,
+    nome: 'receita', tipo: 'soma', frente: 'vendas', dia: 'diaCompra', melhor: 'sobe', piso: 0.1, recortes: true,
     parcela: (b, i) => b.valor[i] / 100,
   },
   aprovacao: {
-    nome: 'aprovacao', tipo: 'taxa', frente: 'pagamento', dia: 'diaAprovacao', melhor: 'desce', piso: 0.03,
+    nome: 'aprovacao', tipo: 'taxa', frente: 'pagamento', dia: 'diaAprovacao', melhor: 'desce', piso: 0.03, recortes: true,
     parcela: (b, i) => (b.hAprovacao[i] > 24 ? 1 : 0),
   },
   tempo: {
@@ -38,11 +41,11 @@ export const METRICAS = {
     parcela: (b, i) => b.hEntrega[i] / 24,
   },
   atraso: {
-    nome: 'atraso', tipo: 'taxa', frente: 'entrega', dia: 'diaEntrega', melhor: 'desce', piso: 0.02,
+    nome: 'atraso', tipo: 'taxa', frente: 'entrega', dia: 'diaEntrega', melhor: 'desce', piso: 0.02, recortes: true,
     parcela: (b, i) => (b.diaEntrega[i] > b.diaPrometido[i] ? 1 : 0),
   },
   detracao: {
-    nome: 'detracao', tipo: 'taxa', frente: 'cliente', dia: 'diaNota', melhor: 'desce', piso: 0.025,
+    nome: 'detracao', tipo: 'taxa', frente: 'cliente', dia: 'diaNota', melhor: 'desce', piso: 0.025, recortes: true,
     parcela: (b, i) => (b.nota[i] <= 2 ? 1 : 0),
   },
 };

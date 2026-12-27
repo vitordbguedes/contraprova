@@ -3,7 +3,7 @@ import { writeFileSync } from 'node:fs';
 import { ateODia, primeiroDia, ultimoDia } from '../motor/base.js';
 import { lerTodas, reler } from '../motor/carta.js';
 import { METRICAS, NOMES, linhasPorSemana, serieSemanal } from '../motor/catalogo.js';
-import { investigar } from '../motor/contraprovas.js';
+import { investigar, vigiar } from '../motor/contraprovas.js';
 import { CHAVE, filtrar } from '../motor/onde.js';
 import { PROBLEMAS, plantar } from '../motor/plantar.js';
 import { sorteador } from '../motor/sorteio.js';
@@ -23,7 +23,7 @@ const FORCA = /** @type {Record<string, number[]>} */ ({
   produto: [0.3, 0.5, 0.8], nao_entregue: [0.1, 0.2, 0.4], queda: [0.5, 0.75, 1], preco: [0.6, 0.8, 1], sem_registro: [2, 3], repetido: [0.25, 0.4, 0.6],
 });
 
-const { base } = abrir();
+const { base, dicionario } = abrir();
 const sorte = sorteador(SEMENTE);
 const escolhe = /** @template T @param {T[]} v @returns {T} */ (v) => v[Math.floor(sorte() * v.length)];
 const rivais = { maiorContribuicao, maiorVariacao, adtributor };
@@ -52,6 +52,8 @@ function sortearRecorte(b, linhas, dimensoes) {
   return possiveis.length ? [{ dimensao, valores: [escolhe(possiveis)] }] : null;
 }
 
+const CARTAO = /** @type {import('../motor/onde.js').Filtro} */ ({ dimensao: 'pagamento', valores: [dicionario.pagamento.indexOf('credit_card')] });
+
 const casos = [];
 const inicio = performance.now();
 for (const nome of /** @type {import('../motor/plantar.js').NomeProblema[]} */ (Object.keys(PROBLEMAS))) {
@@ -62,18 +64,22 @@ for (const nome of /** @type {import('../motor/plantar.js').NomeProblema[]} */ (
     const sabido = ateODia(base, ultimoDia(semana), primeiroDia(Math.max(0, semana - 30)));
     const linhas = linhasPorSemana(sabido, metrica).get(semana) ?? [];
     // um em cada quatro problemas é espalhado: não há culpado para apontar
-    const espalhado = ficha.dimensoes.length > 0 && k % 4 === 3;
+    const espalhado = ficha.dimensoes.length > 0 && k % 4 === 3 && ficha.metrica !== 'aprovacao';
     const filtros = espalhado || !ficha.dimensoes.length ? [] : sortearRecorte(sabido, linhas, ficha.dimensoes);
     if (!filtros) continue;
+    // boleto já passa de 24 horas por natureza: problema de aprovação é plantado no cartão
+    if (ficha.metrica === 'aprovacao') filtros[k % 2 ? 'push' : 'splice'](.../** @type {any} */ (k % 2 ? [CARTAO] : [0, 1, CARTAO]));
     const forca = escolhe(FORCA[nome]);
     const { base: b, afetados } = plantar(sabido, { nome, semana, filtros, forca, semente: Math.floor(sorte() * 1e9) });
     const leitura = reler(metrica, serieSemanal(b, metrica, semana), leitura0);
     if (!leitura) continue;
-    const caso = { nome, semana, filtros, forca, espalhado, afetados: afetados.length, viu: leitura.fora, desvios: leitura.desvios };
+    const aberto = vigiar(b, metrica, leitura);
+    const caso = { nome, semana, filtros, forca, espalhado, afetados: afetados.length, viu: !!aberto, nivel: aberto?.nivel, desvios: leitura.desvios };
     casos.push(caso);
-    if (!leitura.fora) continue;
+    if (!aberto) continue;
 
-    const r = investigar(b, metrica, leitura);
+    const r = investigar(b, metrica, leitura, aberto);
+    const lida = { ...leitura, sentido: aberto.leitura.sentido };
     const agora = linhasPorSemana(b, metrica).get(semana) ?? [], antes = leitura.referencia.flatMap((s) => linhasPorSemana(b, metrica).get(s) ?? []);
     // na queda os pedidos sumiram da semana, então a comparação é feita na referência
     const onde = nome === 'queda' ? antes : agora;
@@ -81,10 +87,10 @@ for (const nome of /** @type {import('../motor/plantar.js').NomeProblema[]} */ (
     const certo = grupo(filtros);
     const acerta = /** @param {import('../motor/onde.js').Filtro[]} f */ (f) => (filtros.length ? f.length > 0 && coincide(grupo(f), certo) >= 0.7 : f.length === 0);
     Object.assign(caso, {
-      causa: r.parecer.causa, alcance: r.parecer.alcance, firmeza: r.parecer.firmeza, achado: r.onde.filtros,
-      acertouOnde: acerta(r.onde.escopo === 'localizada' ? r.onde.filtros : []),
+      causa: r.parecer.causa, causaEspalhada: r.parecer.causaEspalhada, varreduras: r.onde.varreduras.slice(0, 3).map((v) => ({ d: v.dimensao, c: v.conjunto, f: v.forca, e: v.explica, p: v.peso, k: v.resto.contagio, pw: v.resto.poder })), alcance: r.parecer.alcance, firmeza: r.parecer.firmeza, achado: r.onde.filtros,
+      acertouOnde: espalhado ? r.parecer.alcance !== 'localizada' || r.parecer.causaEspalhada : acerta(r.onde.escopo === 'localizada' ? r.onde.filtros : []),
       acertouCausa: ficha.causa === 'venda' ? ['venda_por_loja', 'lojas', 'mais_de_uma'].includes(r.parecer.causa) : r.parecer.causa === ficha.causa,
-      rivais: Object.fromEntries(Object.entries(rivais).map(([n, f]) => [n, acerta(f(b, metrica, leitura))])),
+      rivais: Object.fromEntries(Object.entries(rivais).map(([n, f]) => [n, acerta(f(b, metrica, lida))])),
     });
   }
 }

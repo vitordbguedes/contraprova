@@ -26,6 +26,8 @@ const EXPLICA_MINIMO = 0.5;
 /** O resto precisa ter se movido menos que um terço do que o recorte se moveu, com 95% de confiança. */
 const CONTAGIO_MAXIMO = 1 / 3;
 const CONFIANCA = 1.64;
+/** Força para abrir caso por um recorte com o total dentro da faixa: e^8, cerca de 3 mil para 1. */
+export const FORCA_MINIMA = 8;
 
 /** @type {Record<Dimensao, (b: import('./base.js').Base, i: number) => number>} */
 export const CHAVE = {
@@ -134,9 +136,10 @@ export function celulasDe(base, metrica, chave, agora, antes, esperadoTotal) {
  * @param {number[]} agora
  * @param {number[][]} antes
  * @param {number | null} esperadoTotal
+ * @param {number} minimo
  * @returns {Varredura | null}
  */
-function varrer(base, metrica, leitura, dimensao, agora, antes, esperadoTotal) {
+function varrer(base, metrica, leitura, dimensao, agora, antes, esperadoTotal, minimo) {
   const r = celulasDe(base, metrica, (i) => CHAVE[dimensao](base, i), agora, antes, esperadoTotal);
   if (!r) return null;
   const { celulas, dispersao, N1, C1, total } = r;
@@ -181,7 +184,8 @@ function varrer(base, metrica, leitura, dimensao, agora, antes, esperadoTotal) {
   const parado = poder >= LARGURA && contagio + CONFIANCA / poder <= CONTAGIO_MAXIMO;
   const resto = { observado: C1 - c, esperado: B - b, desvios: folga / erro, contagio, poder, parado };
   const explica = desvio ? (c - b) / desvio : 0;
-  const localiza = melhor.forca > 0 && explica >= EXPLICA_MINIMO && parado;
+  // com o total na faixa não há desvio total para explicar: vale a força do recorte
+  const localiza = parado && (leitura.fora ? melhor.forca > 0 && explica >= EXPLICA_MINIMO : melhor.forca >= minimo);
   return {
     dimensao, conjunto: melhor.conjunto.map((x) => x.valor), forca: melhor.forca, geral: forca(C1, B, V),
     explica, peso: volume ? b / B : soma('n', melhor.conjunto) / N1, resto,
@@ -205,15 +209,15 @@ export function filtrar(base, filtros) {
  * @param {import('./base.js').Base} base
  * @param {import('./catalogo.js').Metrica} metrica
  * @param {import('./carta.js').Leitura} leitura
- * @param {(i: number) => boolean} [so]
+ * @param {{ so?: (i: number) => boolean, minimo?: number }} [opcoes] so: usa só parte dos pedidos
  * @returns {Onde}
  */
-export function acharOnde(base, metrica, leitura, so = () => true) {
+export function acharOnde(base, metrica, leitura, { so = () => true, minimo = FORCA_MINIMA } = {}) {
   const linhas = linhasPorSemana(base, metrica);
   const agora = (linhas.get(leitura.semana) ?? []).filter(so);
   const antes = leitura.referencia.map((s) => (linhas.get(s) ?? []).filter(so));
   const passa = /** @param {number[]} a @param {number[][]} b @param {number | null} total @param {Dimensao[]} dims */ (a, b, total, dims) =>
-    /** @type {Varredura[]} */ (dims.map((d) => varrer(base, metrica, leitura, d, a, b, total)).filter(Boolean)).sort((x, y) => y.forca - x.forca);
+    /** @type {Varredura[]} */ (dims.map((d) => varrer(base, metrica, leitura, d, a, b, total, minimo)).filter(Boolean)).sort((x, y) => y.forca - x.forca);
 
   const varreduras = passa(agora, antes, leitura.esperado, DIMENSOES);
   const melhor = varreduras.find((v) => v.localiza);
@@ -236,7 +240,7 @@ export function acharOnde(base, metrica, leitura, so = () => true) {
   const novo = b.every((l) => l.length === 0);
   const menor = novo
     ? dono(base, a, outras)
-    : passa(a, b, null, outras).find((v) => v.localiza && v.explica >= 0.8 && v.peso <= 0.7);
+    : passa(a, b, null, outras).find((v) => v.resto.parado && v.forca > 0 && v.explica >= 0.6 && v.peso <= 0.7);
   if (menor) {
     filtros.push({ dimensao: menor.dimensao, valores: menor.conjunto });
     explica *= menor.explica;
