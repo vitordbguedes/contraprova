@@ -10,14 +10,22 @@ const SEM_DECISAO = ['entender_o_ganho', 'guardar_para_o_proximo_ano'];
  * @param {import('./base.js').Dicionario} dicionario
  * @param {{ tema: string, clientes: number, batem: number }[]} vozes
  * @param {string} modelo
+ * @param {import('./nomes.js').Idioma} [idioma]
  */
-export function prepararEscrita(laudo, dicionario, vozes, modelo) {
-  const lista = evidencias(laudo, dicionario, 'pt');
+export function prepararEscrita(laudo, dicionario, vozes, modelo, idioma = 'pt') {
+  const lista = evidencias(laudo, dicionario, idioma);
   const lidos = vozes.reduce((s, v) => s + v.clientes, 0), nao = vozes.find((v) => v.tema === 'nao_recebeu');
-  if (lidos && nao) lista.push({ id: `E${lista.length + 1}`, texto: `De ${numero(lidos, 'pt')} comentários lidos, ${numero(nao.clientes, 'pt')} dizem que o pedido não chegou, e em ${numero(nao.batem, 'pt')} deles o banco confirma.` });
+  if (lidos && nao) {
+    const voz = {
+      pt: `De ${numero(lidos, 'pt')} comentários lidos, ${numero(nao.clientes, 'pt')} dizem que o pedido não chegou, e em ${numero(nao.batem, 'pt')} deles o banco confirma.`,
+      en: `Of ${numero(lidos, 'en')} comments read, ${numero(nao.clientes, 'en')} say the order did not arrive, and in ${numero(nao.batem, 'en')} of them the records confirm it.`,
+      es: `De ${numero(lidos, 'es')} comentarios leídos, ${numero(nao.clientes, 'es')} dicen que el pedido no llegó, y en ${numero(nao.batem, 'es')} de ellos el banco lo confirma.`,
+    };
+    lista.push({ id: `E${lista.length + 1}`, texto: voz[idioma] });
+  }
   const inconclusivo = laudo.parecer.firmeza === 'inconclusiva';
-  const contexto = { titulo: titulo(laudo, dicionario, 'pt'), fazer: fazer(laudo, dicionario, 'pt'), evidencias: lista, inconclusivo };
-  return { contexto, modelo, reserva: resumir(laudo, dicionario, 'pt'), pede_acao: !SEM_DECISAO.includes(laudo.acao.acao), pedido: montar(modelo, contexto) };
+  const contexto = { titulo: titulo(laudo, dicionario, idioma), fazer: fazer(laudo, dicionario, idioma), evidencias: lista, inconclusivo, idioma };
+  return { contexto, modelo, reserva: resumir(laudo, dicionario, idioma), pede_acao: !SEM_DECISAO.includes(laudo.acao.acao), pedido: montar(modelo, contexto) };
 }
 
 /** @param {string} modelo @param {Parameters<typeof pedirTexto>[0]} contexto */

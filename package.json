@@ -12,7 +12,9 @@
     "plantados": "node avaliacao/plantados.js",
     "tipos": "tsc -p .",
     "lint": "eslint .",
-    "test": "node --test testes/"
+    "test": "node --test testes/*.test.js",
+    "build": "node site/montar.mjs",
+    "check": "npm run lint && npm run tipos && npm test && npm run fluxos -- --conferir && npm run build"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
