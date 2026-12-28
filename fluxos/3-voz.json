@@ -66,6 +66,7 @@
           "name": "Postgres da Contraprova"
         }
       },
+      "alwaysOutputData": true,
       "position": [
         230,
         0
@@ -73,12 +74,31 @@
     },
     {
       "id": "contraprova3VozCli-3",
-      "name": "De 8 em 8",
-      "type": "n8n-nodes-base.splitInBatches",
-      "typeVersion": 3,
+      "name": "Alguém comentou?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
       "parameters": {
-        "batchSize": 8,
-        "options": {}
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ !!$json.pedido_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        }
       },
       "position": [
         460,
@@ -87,19 +107,33 @@
     },
     {
       "id": "contraprova3VozCli-4",
-      "name": "Montar o pedido",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
+      "name": "De 8 em 8",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
       "parameters": {
-        "jsCode": "// Gerado de motor/ por fluxos/montar.mjs. As linhas deste nó estão no fim.\nvar motor = (() => {\n  var __defProp = Object.defineProperty;\n  var __getOwnPropDesc = Object.getOwnPropertyDescriptor;\n  var __getOwnPropNames = Object.getOwnPropertyNames;\n  var __hasOwnProp = Object.prototype.hasOwnProperty;\n  var __export = (target, all) => {\n    for (var name in all)\n      __defProp(target, name, { get: all[name], enumerable: true });\n  };\n  var __copyProps = (to, from, except, desc) => {\n    if (from && typeof from === \"object\" || typeof from === \"function\") {\n      for (let key of __getOwnPropNames(from))\n        if (!__hasOwnProp.call(to, key) && key !== except)\n          __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });\n    }\n    return to;\n  };\n  var __toCommonJS = (mod) => __copyProps(__defProp({}, \"__esModule\", { value: true }), mod);\n\n  // <stdin>\n  var stdin_exports = {};\n  __export(stdin_exports, {\n    pedirTemas: () => pedirTemas\n  });\n\n  // motor/voz.js\n  var TEMAS = (\n        [\"nao_recebeu\", \"atrasou\", \"veio_incompleto\", \"produto_errado\", \"produto_ruim\", \"atendimento\", \"elogio\", \"outro\"]\n  );\n  function pedirTemas(comentarios) {\n    return {\n      messages: [\n        { role: \"system\", content: [\n          \"Você lê comentários de clientes de lojas online e diz o tema principal de cada um.\",\n          \"nao_recebeu: o pedido não chegou. atrasou: chegou, mas depois do prazo. veio_incompleto: faltou item ou parte.\",\n          \"produto_errado: veio outro produto, cor ou tamanho. produto_ruim: defeito, quebrado ou qualidade baixa.\",\n          \"atendimento: queixa da loja, de resposta, troca ou cancelamento. elogio: só elogia. outro: nenhum desses.\",\n          \"Se houver mais de um tema, escolha o que mais incomodou. Responda na mesma ordem.\"\n        ].join(\"\\n\") },\n        { role: \"user\", content: comentarios.map((c, k) => `${k + 1}. ${c.replace(/\\s+/g, \" \").slice(0, 300)}`).join(\"\\n\") }\n      ],\n      max_tokens: 40 * comentarios.length,\n      response_format: { type: \"json_schema\", json_schema: { name: \"temas\", strict: true, schema: {\n        type: \"object\",\n        additionalProperties: false,\n        required: [\"temas\"],\n        properties: { temas: { type: \"array\", minItems: comentarios.length, maxItems: comentarios.length, items: { type: \"string\", enum: TEMAS } } }\n      } } }\n    };\n  }\n  return __toCommonJS(stdin_exports);\n})();\n\n// O que este nó faz\nconst { pedirTemas } = motor;\nconst { ia_url, ia_modelo } = $input.first().json;\nreturn [{ json: { ia_url, pedido: { model: ia_modelo, temperature: 0, ...pedirTemas($input.all().map((i) => i.json.comentario)) } } }];\n"
+        "batchSize": 8,
+        "options": {}
       },
       "position": [
         690,
-        120
+        -40
       ]
     },
     {
       "id": "contraprova3VozCli-5",
+      "name": "Montar o pedido",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "// Gerado de motor/ por fluxos/montar.mjs. O que este nó faz está na última função.\nvar TEMAS = (\n    [\"nao_recebeu\", \"atrasou\", \"veio_incompleto\", \"produto_errado\", \"produto_ruim\", \"atendimento\", \"elogio\", \"outro\"]\n);\nfunction pedirTemas(comentarios) {\n  return {\n    messages: [\n      { role: \"system\", content: [\n        \"Você lê comentários de clientes de lojas online e diz o tema principal de cada um.\",\n        \"nao_recebeu: o pedido não chegou. atrasou: chegou, mas depois do prazo. veio_incompleto: faltou item ou parte.\",\n        \"produto_errado: veio outro produto, cor ou tamanho. produto_ruim: defeito, quebrado ou qualidade baixa.\",\n        \"atendimento: queixa da loja, de resposta, troca ou cancelamento. elogio: só elogia. outro: nenhum desses.\",\n        \"Se houver mais de um tema, escolha o que mais incomodou. Responda na mesma ordem.\"\n      ].join(\"\\n\") },\n      { role: \"user\", content: comentarios.map((c, k) => `${k + 1}. ${c.replace(/\\s+/g, \" \").slice(0, 300)}`).join(\"\\n\") }\n    ],\n    max_tokens: 40 * comentarios.length,\n    response_format: { type: \"json_schema\", json_schema: { name: \"temas\", strict: true, schema: {\n      type: \"object\",\n      additionalProperties: false,\n      required: [\"temas\"],\n      properties: { temas: { type: \"array\", minItems: comentarios.length, maxItems: comentarios.length, items: { type: \"string\", enum: TEMAS } } }\n    } } }\n  };\n}\n\nfunction esteNo() {\n  const { ia_url, ia_modelo } = $input.first().json;\n  return [{ json: { ia_url, pedido: { model: ia_modelo, temperature: 0, ...pedirTemas($input.all().map((i) => i.json.comentario)) } } }];\n}\nreturn esteNo();\n"
+      },
+      "position": [
+        920,
+        120
+      ]
+    },
+    {
+      "id": "contraprova3VozCli-6",
       "name": "Dizer o tema",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -126,25 +160,25 @@
       "waitBetweenTries": 2000,
       "onError": "continueRegularOutput",
       "position": [
-        920,
-        120
-      ]
-    },
-    {
-      "id": "contraprova3VozCli-6",
-      "name": "Conferir com o fato",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "parameters": {
-        "jsCode": "// Gerado de motor/ por fluxos/montar.mjs. As linhas deste nó estão no fim.\nvar motor = (() => {\n  var __defProp = Object.defineProperty;\n  var __getOwnPropDesc = Object.getOwnPropertyDescriptor;\n  var __getOwnPropNames = Object.getOwnPropertyNames;\n  var __hasOwnProp = Object.prototype.hasOwnProperty;\n  var __export = (target, all) => {\n    for (var name in all)\n      __defProp(target, name, { get: all[name], enumerable: true });\n  };\n  var __copyProps = (to, from, except, desc) => {\n    if (from && typeof from === \"object\" || typeof from === \"function\") {\n      for (let key of __getOwnPropNames(from))\n        if (!__hasOwnProp.call(to, key) && key !== except)\n          __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });\n    }\n    return to;\n  };\n  var __toCommonJS = (mod) => __copyProps(__defProp({}, \"__esModule\", { value: true }), mod);\n\n  // <stdin>\n  var stdin_exports = {};\n  __export(stdin_exports, {\n    conferirTemas: () => conferirTemas\n  });\n\n  // motor/voz.js\n  var TEMAS = (\n        [\"nao_recebeu\", \"atrasou\", \"veio_incompleto\", \"produto_errado\", \"produto_ruim\", \"atendimento\", \"elogio\", \"outro\"]\n  );\n  function conferirTemas(resposta, lote) {\n    let temas = [];\n    try {\n      temas = JSON.parse(resposta.choices[0].message.content).temas;\n    } catch {\n    }\n    return lote.map((c, k) => {\n      const tema = TEMAS.includes(temas[k]) ? temas[k] : null;\n      const bate = tema === \"nao_recebeu\" ? !c.recebeu : tema === \"atrasou\" ? c.atrasou || !c.recebeu : null;\n      return { pedido_id: c.pedido_id, tema, bate };\n    }).filter((x) => x.tema);\n  }\n  return __toCommonJS(stdin_exports);\n})();\n\n// O que este nó faz\nconst { conferirTemas } = motor;\nconst lote = $('De 8 em 8').all().map((i) => i.json);\nreturn conferirTemas($json, lote).map((json) => ({ json: { laudo_id: lote[0].laudo_id, ...json } }));\n"
-      },
-      "position": [
         1150,
         120
       ]
     },
     {
       "id": "contraprova3VozCli-7",
+      "name": "Conferir com o fato",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "// Gerado de motor/ por fluxos/montar.mjs. O que este nó faz está na última função.\nvar TEMAS = (\n    [\"nao_recebeu\", \"atrasou\", \"veio_incompleto\", \"produto_errado\", \"produto_ruim\", \"atendimento\", \"elogio\", \"outro\"]\n);\nfunction conferirTemas(resposta, lote) {\n  let temas = [];\n  try {\n    temas = JSON.parse(resposta.choices[0].message.content).temas;\n  } catch {\n  }\n  return lote.map((c, k) => {\n    const tema = TEMAS.includes(temas[k]) ? temas[k] : null;\n    const bate = tema === \"nao_recebeu\" ? !c.recebeu : tema === \"atrasou\" ? c.atrasou || !c.recebeu : null;\n    return { pedido_id: c.pedido_id, tema, bate };\n  }).filter((x) => x.tema);\n}\n\nfunction esteNo() {\n  const lote = $(\"De 8 em 8\").all().map((i) => i.json);\n  return conferirTemas($json, lote).map((json) => ({ json: { laudo_id: lote[0].laudo_id, ...json } }));\n}\nreturn esteNo();\n"
+      },
+      "position": [
+        1380,
+        120
+      ]
+    },
+    {
+      "id": "contraprova3VozCli-8",
       "name": "Guardar os temas",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
@@ -162,18 +196,18 @@
         }
       },
       "position": [
-        1380,
+        1610,
         120
       ]
     },
     {
-      "id": "contraprova3VozCli-8",
+      "id": "contraprova3VozCli-9",
       "name": "Contar os temas",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "parameters": {
         "operation": "executeQuery",
-        "query": "select tema, count(*)::int as clientes, count(*) filter (where bate_com_o_fato)::int as batem from contraprova.vozes where laudo_id = $1::int group by 1 order by 2 desc",
+        "query": "select coalesce(json_agg(t), '[]') as temas\nfrom (select tema, count(*)::int as clientes, count(*) filter (where bate_com_o_fato)::int as batem\n      from contraprova.vozes where laudo_id = $1::int group by 1 order by 2 desc) t",
         "options": {
           "queryReplacement": "={{ [$('Recebe o grupo').first().json.laudo_id] }}"
         }
@@ -185,9 +219,8 @@
         }
       },
       "executeOnce": true,
-      "alwaysOutputData": true,
       "position": [
-        690,
+        920,
         -120
       ]
     }
@@ -208,7 +241,25 @@
       "main": [
         [
           {
+            "node": "Alguém comentou?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alguém comentou?": {
+      "main": [
+        [
+          {
             "node": "De 8 em 8",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Contar os temas",
             "type": "main",
             "index": 0
           }

@@ -172,7 +172,7 @@ export function titulo(l, dic, i) {
   const eventos = juntar(l.calendario.eventos.map((e) => n(EVENTOS[e], i)), i);
   const tab = /** @type {Record<string, [string, string, string]>} */ ({
     registro: ['O registro falhou, o negócio não mudou', 'The records failed, the business did not change', 'Falló el registro, el negocio no cambió'],
-    calendario: [`Pico de ${eventos}, já esperado`, `${eventos} peak, as expected`, `Pico de ${eventos}, ya esperado`],
+    calendario: subiu ? [`Pico de ${eventos}, já esperado`, `${eventos} peak, as expected`, `Pico de ${eventos}, ya esperado`] : [`Semana mais fraca por causa da data: ${eventos}`, `Slower week because of the date: ${eventos}`, `Semana más floja por la fecha: ${eventos}`],
     promessa: l.parecer.causaEspalhada ? [`O prazo prometido encurtou no país todo e ${onde} ${varios ? 'sentiram' : 'sentiu'} primeiro`, `The promised time got shorter nationwide and ${onde} felt it first`, `El plazo prometido se acortó en todo el país y ${onde} ${varios ? 'lo notaron' : 'lo notó'} primero`] : [`O prazo prometido encurtou${em}`, `The promised time got shorter${em}`, `El plazo prometido se acortó${em}`],
     transito: subiu ? [`O transporte ficou mais lento${em}`, `Transport got slower${em}`, `El transporte se volvió más lento${em}`] : [`O transporte ficou mais rápido${em}`, `Transport got faster${em}`, `El transporte se volvió más rápido${em}`],
     preparo: subiu ? [`As lojas demoraram mais para postar${local ? `: ${onde}` : ''}`, `Stores took longer to ship${local ? `: ${onde}` : ''}`, `Las tiendas tardaron más en enviar${local ? `: ${onde}` : ''}`] : ['As lojas postaram mais rápido', 'Stores shipped faster', 'Las tiendas enviaron más rápido'],

@@ -14,6 +14,10 @@ const VOLUME_MINIMO = 20;
 const PRAZO_DE_POSTAGEM = 3;
 /** Diferença mínima para uma inconsistência contar. Coincidência acontece: em dia de promoção, dois clientes levam o mesmo item na mesma hora. */
 const PISO = 0.03;
+/** Depois de um dia sem registro, o acumulado entra em lote nos dias seguintes. */
+const DIAS_DO_LOTE = 2;
+/** Parte do excesso que os pedidos com data impossível precisam cobrir para a causa ser o registro. */
+const PARTE_IMPOSSIVEL = 1 / 3;
 
 /**
  * @typedef {{ dia: number, observado: number, esperado: number }} Buraco
@@ -145,8 +149,11 @@ export function conferirDado(base, metrica, leitura) {
 
   const passo = metrica.nome === 'aprovacao' ? passoSeguinte(base, leitura) : null;
   const corrigido = falhas.length ? semFalhas(base, metrica, leitura, vazios, suspeitas) : null;
-  // a aprovação tem prova própria: se foi mesmo o pagamento, a postagem teria atrasado junto
-  const explica = falhas.length > 0 && (passo?.medido ? !passo.mudou : !!corrigido && !corrigido.fora && Math.abs(corrigido.desvios) <= Math.abs(leitura.desvios) / 2);
+  // carimbo atrasado deixa pedido impossível no rastro: se ele cobre boa parte do excesso, o registro responde por ele
+  const excesso = Math.abs(leitura.valor - leitura.esperado) * (linhas.get(semana)?.length ?? 0);
+  const impossiveis = falhas.reduce((s, f) => s + (f.tipo === 'cronologia' ? f.pedidos ?? 0 : 0), 0);
+  const voltou = !!corrigido && !corrigido.fora && Math.abs(corrigido.desvios) <= Math.abs(leitura.desvios) / 2;
+  const explica = falhas.length > 0 && (voltou || (impossiveis > 0 && impossiveis >= excesso * PARTE_IMPOSSIVEL));
   return { falhas, passo, corrigido, explica };
 }
 
@@ -181,8 +188,9 @@ function passoSeguinte(base, leitura) {
 const POSTADOS = { nome: 'aprovacao', tipo: 'taxa', frente: 'entrega', dia: '', melhor: 'sobe', piso: 0.05, parcela: () => 0 };
 
 /**
- * Refaz a leitura da semana sem as falhas: dia sem registro recebe o volume normal, e
- * pedido repetido ou impossível sai da conta.
+ * Refaz a leitura da semana sem as falhas. No volume, o dia sem registro recebe o normal.
+ * Nas taxas, saem o dia vazio e o lote que entrou logo depois dele. Pedido repetido ou
+ * impossível sai da conta nos dois.
  * @param {import('./base.js').Base} base
  * @param {import('./catalogo.js').Metrica} metrica
  * @param {import('./carta.js').Leitura} leitura
@@ -190,7 +198,8 @@ const POSTADOS = { nome: 'aprovacao', tipo: 'taxa', frente: 'entrega', dia: '', 
  * @param {Set<number>} suspeitas
  */
 function semFalhas(base, metrica, leitura, vazios, suspeitas) {
-  const dias = new Set(vazios.map((v) => v.dia));
+  const lote = metrica.tipo === 'soma' ? 0 : DIAS_DO_LOTE;
+  const dias = new Set(vazios.flatMap((v) => Array.from({ length: lote + 1 }, (_, k) => v.dia + k)));
   const serie = serieSemanal(base, metrica, leitura.semana, (i) => !suspeitas.has(i) && !dias.has(base[metrica.dia][i]));
   if (metrica.tipo === 'soma') {
     const agora = serie[leitura.semana];

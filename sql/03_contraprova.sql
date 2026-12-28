@@ -116,6 +116,8 @@ returns table (laudo_id int, laudo jsonb, dicionario json, vozes json, ia_url te
 create or replace function contraprova.guardar_retorno(qual int, s int, r jsonb)
 returns table (acao_id int, semana int, voltou boolean, estado text) language plpgsql as $$
 begin
+  -- semana sem volume para ler não conta a favor nem contra
+  if r is null or jsonb_typeof(r) = 'null' then return; end if;
   insert into contraprova.retornos values (qual, s, (r->>'valor')::float8, (r->>'esperado')::float8, (r->>'inferior')::float8, (r->>'superior')::float8, (r->>'voltou')::boolean)
   on conflict on constraint retornos_pkey do update set valor = excluded.valor, voltou = excluded.voltou;
   update contraprova.acoes a set estado = case

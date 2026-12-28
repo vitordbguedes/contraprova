@@ -7,15 +7,19 @@ import { buildSync } from 'esbuild';
 
 const raiz = new URL('..', import.meta.url).pathname;
 
-/** Empacota só o que o nó usa do motor e junta as linhas do nó no fim. */
+/**
+ * Empacota só o que o nó usa do motor, com as linhas do nó no fim.
+ * Sem formato de exportação: a caixa isolada do n8n 2 ignora Object.defineProperty, e é com ele
+ * que os formatos iife e cjs expõem as funções.
+ */
 function codigo(nomes, corpo) {
-  const linhas = Object.entries(nomes).map(([arquivo, lista]) => `export { ${lista.join(', ')} } from './motor/${arquivo}.js';`);
+  const importa = Object.entries(nomes).map(([arquivo, lista]) => `import { ${lista.join(', ')} } from './motor/${arquivo}.js';`).join('\n');
   const { outputFiles } = buildSync({
-    stdin: { contents: linhas.join('\n'), resolveDir: raiz }, bundle: true, write: false, format: 'iife', globalName: 'motor',
-    target: 'es2022', legalComments: 'none', charset: 'utf8',
+    stdin: { contents: `${importa}\nfunction esteNo() {\n${corpo.trim()}\n}\nexport { esteNo };`, resolveDir: raiz }, bundle: true, write: false,
+    format: 'esm', target: 'es2022', legalComments: 'none', charset: 'utf8',
   });
-  const motor = outputFiles[0].text.replace(/^"use strict";\n/, '').replace(/\/\*\*[\s\S]*?\*\/\n?/g, '');
-  return `// Gerado de motor/ por fluxos/montar.mjs. As linhas deste nó estão no fim.\n${motor}\n// O que este nó faz\nconst { ${Object.values(nomes).flat().join(', ')} } = motor;\n${corpo.trim()}\n`;
+  const pronto = outputFiles[0].text.replace(/\/\*\*[\s\S]*?\*\/\n?/g, '').replace(/^\/\/ .*\n/gm, '').replace(/export \{\s*esteNo\s*\};\s*$/, '');
+  return `// Gerado de motor/ por fluxos/montar.mjs. O que este nó faz está na última função.\n${pronto}return esteNo();\n`;
 }
 
 const no = (name, type, typeVersion, parameters, mais = {}) => ({ name, type: `n8n-nodes-base.${type}`, typeVersion, parameters, ...mais });
@@ -138,7 +142,7 @@ returning id as laudo_id, metrica, semana, causa, laudo->'onde'->'filtros' as fi
       '$json.metrica, $json.semana, JSON.stringify($json.laudo)'), 8, 0],
       [se('A queixa é do cliente?', "$json.pede_acao && ['entrega', 'experiencia'].includes($json.causa)"), 9, 0],
       [chama('Ouvir os clientes', 'voz', { laudo_id: ['number', '$json.laudo_id'], semana: ['number', '$json.semana'], filtros: ['array', '$json.filtros'] }), 10, -0.5],
-      [chama('Escrever o laudo', 'laudo', { laudo_id: ['number', "$('Guardar o laudo').first().json.laudo_id"] }), 11, 0],
+      [chama('Escrever o laudo', 'laudo', { laudo_id: ['number', "$('Guardar o laudo').first().json.laudo_id"] }, { executeOnce: true }), 11, 0],
     ],
     liga: [
       ['Recebe o desvio', 'Pedidos como se conhecia'], ['Pedidos como se conhecia', 'O dado está inteiro?'], ['O dado está inteiro?', 'É data do calendário?'], ['É data do calendário?', 'O que diria a pressa?'],
@@ -151,22 +155,26 @@ returning id as laudo_id, metrica, semana, causa, laudo->'onde'->'filtros' as fi
     nota: 'A IA lê o que o cliente escreveu e diz o tema. Quando o tema é entrega, o banco confirma ou desmente.',
     nos: [
       [recebe('Recebe o grupo', { laudo_id: 'number', semana: 'number', filtros: 'array' }), 0, 0],
-      [banco('Comentários do grupo', 'select *, $1::int as laudo_id from contraprova.comentarios($2::int, $3::jsonb, 24)', '$json.laudo_id, $json.semana, JSON.stringify($json.filtros)'), 1, 0],
-      [no('De 8 em 8', 'splitInBatches', 3, { batchSize: 8, options: {} }), 2, 0],
+      [banco('Comentários do grupo', 'select *, $1::int as laudo_id from contraprova.comentarios($2::int, $3::jsonb, 24)', '$json.laudo_id, $json.semana, JSON.stringify($json.filtros)', { alwaysOutputData: true }), 1, 0],
+      [se('Alguém comentou?', '!!$json.pedido_id'), 2, 0],
+      [no('De 8 em 8', 'splitInBatches', 3, { batchSize: 8, options: {} }), 3, -0.2],
       [codar('Montar o pedido', { voz: ['pedirTemas'] }, `
 const { ia_url, ia_modelo } = $input.first().json;
-return [{ json: { ia_url, pedido: { model: ia_modelo, temperature: 0, ...pedirTemas($input.all().map((i) => i.json.comentario)) } } }];`), 3, 0.6],
-      [ia('Dizer o tema'), 4, 0.6],
+return [{ json: { ia_url, pedido: { model: ia_modelo, temperature: 0, ...pedirTemas($input.all().map((i) => i.json.comentario)) } } }];`), 4, 0.6],
+      [ia('Dizer o tema'), 5, 0.6],
       [codar('Conferir com o fato', { voz: ['conferirTemas'] }, `
 const lote = $('De 8 em 8').all().map((i) => i.json);
-return conferirTemas($json, lote).map((json) => ({ json: { laudo_id: lote[0].laudo_id, ...json } }));`), 5, 0.6],
+return conferirTemas($json, lote).map((json) => ({ json: { laudo_id: lote[0].laudo_id, ...json } }));`), 6, 0.6],
       [banco('Guardar os temas', `
 insert into contraprova.vozes values ($1::int, $2::int, $3, $4::boolean)
-on conflict (laudo_id, pedido_id) do update set tema = excluded.tema, bate_com_o_fato = excluded.bate_com_o_fato`, '$json.laudo_id, $json.pedido_id, $json.tema, $json.bate'), 6, 0.6],
-      [banco('Contar os temas', 'select tema, count(*)::int as clientes, count(*) filter (where bate_com_o_fato)::int as batem from contraprova.vozes where laudo_id = $1::int group by 1 order by 2 desc', "$('Recebe o grupo').first().json.laudo_id", { executeOnce: true, alwaysOutputData: true }), 3, -0.6],
+on conflict (laudo_id, pedido_id) do update set tema = excluded.tema, bate_com_o_fato = excluded.bate_com_o_fato`, '$json.laudo_id, $json.pedido_id, $json.tema, $json.bate'), 7, 0.6],
+      [banco('Contar os temas', `
+select coalesce(json_agg(t), '[]') as temas
+from (select tema, count(*)::int as clientes, count(*) filter (where bate_com_o_fato)::int as batem
+      from contraprova.vozes where laudo_id = $1::int group by 1 order by 2 desc) t`, "$('Recebe o grupo').first().json.laudo_id", { executeOnce: true }), 4, -0.6],
     ],
     liga: [
-      ['Recebe o grupo', 'Comentários do grupo'], ['Comentários do grupo', 'De 8 em 8'], ['De 8 em 8', 'Contar os temas', 0], ['De 8 em 8', 'Montar o pedido', 1], ['Montar o pedido', 'Dizer o tema'],
+      ['Recebe o grupo', 'Comentários do grupo'], ['Comentários do grupo', 'Alguém comentou?'], ['Alguém comentou?', 'De 8 em 8', 0], ['Alguém comentou?', 'Contar os temas', 1], ['De 8 em 8', 'Contar os temas', 0], ['De 8 em 8', 'Montar o pedido', 1], ['Montar o pedido', 'Dizer o tema'],
       ['Dizer o tema', 'Conferir com o fato'], ['Conferir com o fato', 'Guardar os temas'], ['Guardar os temas', 'De 8 em 8'],
     ],
   },
@@ -250,10 +258,17 @@ ${pega}
 return $('Ações abertas').all().map(({ json: a }) => {
   const r = medirRetorno(base, { metrica: a.metrica, filtros: a.filtros.filter((f) => f.valores.length), sentido: a.leitura.sentido, leitura: a.leitura }, a.semana);
   return { json: { acao_id: a.acao_id, semana: a.semana, retorno: r } };
-}).filter((i) => i.json.retorno);`), 4, 0.4],
-      [banco('Guardar o retorno', 'select * from contraprova.guardar_retorno($1::int, $2::int, $3::jsonb)', '$json.acao_id, $json.semana, JSON.stringify($json.retorno)'), 5, 0.4],
+});`), 4, 0.4],
+      [banco('Guardar o retorno', 'select * from contraprova.guardar_retorno($1::int, $2::int, $3::jsonb)', '$json.acao_id, $json.semana, JSON.stringify($json.retorno)', { alwaysOutputData: true }), 5, 0.4],
+      [banco('Como ficaram as ações', `
+select count(*) filter (where estado = 'aberta')::int as abertas, count(*) filter (where estado = 'resolvida')::int as resolvidas,
+       count(*) filter (where estado = 'sem_efeito')::int as sem_efeito
+from contraprova.acoes`, null, { executeOnce: true }), 6, 0.6],
     ],
-    liga: [['Toda segunda, 8h', 'Ações abertas'], ['Medir uma semana', 'Ações abertas'], ['Ações abertas', 'Há o que medir?'], ['Há o que medir?', 'Pedidos como se conhecia', 0], ['Pedidos como se conhecia', 'Voltou para a faixa?'], ['Voltou para a faixa?', 'Guardar o retorno']],
+    liga: [
+      ['Toda segunda, 8h', 'Ações abertas'], ['Medir uma semana', 'Ações abertas'], ['Ações abertas', 'Há o que medir?'], ['Há o que medir?', 'Pedidos como se conhecia', 0], ['Pedidos como se conhecia', 'Voltou para a faixa?'], ['Voltou para a faixa?', 'Guardar o retorno'],
+      ['Guardar o retorno', 'Como ficaram as ações'], ['Há o que medir?', 'Como ficaram as ações', 1],
+    ],
   },
 
   falhas: {
@@ -284,8 +299,9 @@ function montar(chave) {
     connections,
     settings: {
       executionOrder: 'v1', timezone: 'America/Sao_Paulo', callerPolicy: 'workflowsFromSameOwner',
-      // cada execução carrega meses de pedidos: guardar só as que falham mantém o banco do n8n leve
-      saveDataSuccessExecution: 'none', saveDataErrorExecution: 'all', saveManualExecutions: true,
+      // cada execução carrega meses de pedidos: guardar só as que falham mantém o banco do n8n leve.
+      // a decisão é a exceção: a tela de quem aprovou consulta a execução para dizer que deu certo
+      saveDataSuccessExecution: chave === 'decisao' ? 'all' : 'none', saveDataErrorExecution: 'all', saveManualExecutions: true,
       ...(chave === 'falhas' ? {} : { errorWorkflow: FLUXO.falhas.id }),
     },
     pinData: {}, meta: { templateCredsSetupCompleted: true }, tags: [],

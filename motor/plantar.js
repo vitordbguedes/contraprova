@@ -102,7 +102,10 @@ export function plantar(base, { nome, semana, filtros, forca, semente = 1 }) {
       nova.hEntrega[i] = N16;
       if (sorte() < 0.8) nova.nota[i] = 1;
     } else if (nome === 'preco') {
-      nova.valor[i] = Math.round(nova.valor[i] * 0.2);
+      // o cliente paga o preço errado, então o pagamento acompanha a venda
+      const errado = Math.round(nova.valor[i] * 0.2);
+      nova.pago[i] -= nova.valor[i] - errado;
+      nova.valor[i] = errado;
     }
   }
   return { base: nova, afetados };

@@ -59,16 +59,17 @@ export function testarCalendario(base, metrica, leitura) {
   const de = leitura.semana * 7;
   const vale = /** @param {import('./calendario.js').Evento} e */ (e) => {
     if (metrica.tipo !== 'soma') return e.tipo === 'feriado';
-    return e.tipo === (leitura.sentido === 'acima' ? 'comercial' : 'feriado');
+    return leitura.sentido === 'acima' ? e.tipo === 'comercial' : e.tipo !== 'comercial';
   };
   const eventos = eventosEntre(de, de + 6).filter(vale);
-  if (!eventos.length) return { eventos: [], medido: true, explica: false, semOsDias: null };
+  if (!eventos.length) return { eventos: [], medido: true, explica: false, cobre: false, semOsDias: null };
   const dias = new Set();
   for (const e of eventos) for (let d = Math.max(de, e.dia - e.antes); d <= Math.min(de + 6, e.dia + e.depois); d++) dias.add(d % 7);
   const ids = [...new Set(eventos.map((e) => e.id))];
-  if (dias.size > 5) return { eventos: ids, medido: false, explica: false, semOsDias: null };
+  // a data tomou a semana toda: não sobra dia para comparar, só o ano anterior diria quanto ela pesa
+  if (dias.size > 5) return { eventos: ids, medido: false, explica: false, cobre: eventos.some((e) => e.tipo === 'recesso'), semOsDias: null };
   const semOsDias = reler(metrica, serieSemanal(base, metrica, leitura.semana, (i) => !dias.has(base[metrica.dia][i] % 7)), leitura);
-  return { eventos: ids, medido: !!semOsDias, explica: voltou(semOsDias, leitura), semOsDias };
+  return { eventos: ids, medido: !!semOsDias, explica: voltou(semOsDias, leitura), cobre: false, semOsDias };
 }
 
 /**
@@ -191,6 +192,7 @@ function fechar({ dado, calendario, onde, como, provas, repete, espalha }) {
   const faltou = provas.filter((p) => p.resultado === 'ressalva').map((p) => p.id);
   if (dado.explica) return { causa: 'registro', alcance: onde.escopo, firmeza: 'firme', causaEspalhada: false, faltou: [] };
   if (calendario.explica) return { causa: 'calendario', alcance: 'geral', firmeza: 'firme', causaEspalhada: false, faltou: [] };
+  if (calendario.cobre) return { causa: 'calendario', alcance: 'geral', firmeza: 'ressalva', causaEspalhada: false, faltou };
   const causa = onde.escopo === 'mistura' ? 'mistura' : como.principal ?? 'mais_de_uma';
   // sem repetir em nenhuma das metades, ou sem lugar e sem mecanismo, não há o que afirmar
   const sozinha = onde.escopo === 'geral' && !como.principal;

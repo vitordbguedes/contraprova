@@ -43,7 +43,8 @@ const ERRO_DO_CENTRO = Math.sqrt(1 + Math.PI / 2 / JANELA);
  * @returns {Leitura | null} null quando ainda não há 8 semanas de referência
  */
 export function lerSemana(metrica, serie, semana, foras = new Set()) {
-  if (!serie[semana]?.denominador) return null;
+  // em volume, zero é leitura: um estado que parou de comprar é o pior desvio que existe
+  if (!serie[semana] || (metrica.tipo !== 'soma' && !serie[semana].denominador)) return null;
   /** @type {number[]} */
   const normais = [];
   for (let s = semana - 1; s >= Math.max(0, semana - ALCANCE) && normais.length < JANELA_DO_RUIDO; s--)
@@ -101,10 +102,13 @@ export function reler(metrica, serie, leitura) {
 const ESCALAS = {
   soma: (_, serie, _s, ref) => {
     const porUnidade = mediana(ref.map((s) => serie[s].quadrados / serie[s].numerador));
+    // meio pedido no lugar do zero, para a escala logarítmica não ir ao infinito
+    const chao = /** @param {number} s */ (s) => Math.max(serie[s].numerador, porUnidade / 2);
     return {
-      ler: (s) => Math.log(serie[s].numerador),
+      ler: (s) => Math.log(chao(s)),
       voltar: Math.exp,
-      erro: (s) => Math.sqrt(porUnidade / serie[s].numerador),
+      // numa queda, o acaso que conta é o do volume esperado: o que sobrou é pequeno demais para medir
+      erro: (s, centro) => Math.sqrt(porUnidade / Math.max(chao(s), Math.exp(centro))),
       minimo: 1,
     };
   },

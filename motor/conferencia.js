@@ -1,48 +1,52 @@
 // @ts-check
 /**
  * Confere o texto da IA contra as evidências. A IA escreve, mas não é testemunha: todo número
- * precisa estar em uma evidência citada na mesma frase.
+ * precisa estar em uma evidência citada na mesma frase, e com o mesmo sentido.
  *
+ * O sentido entrou depois do primeiro teste real. A evidência dizia que o prazo "responde por 81%
+ * da mudança", e a IA escreveu que o prazo "encurtou 81%". O número existia, a frase era falsa.
+ *
+ * @typedef {'o_que_mudou'|'por_que'|'o_que_fazer'} Parte
  * @typedef {{ texto: string, fatos: string[] }} Frase
- * @typedef {{ frases: Frase[] }} TextoDaIA
- * @typedef {{ aprovado: boolean, numeros: number, comProva: number, semProva: { frase: number, trecho: string, motivo: 'numero'|'nome'|'fato'|'certeza' }[] }} Conferencia
+ * @typedef {Record<Parte, Frase>} TextoDaIA
+ * @typedef {'numero'|'sentido'|'nome'|'fato'|'certeza'} Motivo
+ * @typedef {{ aprovado: boolean, numeros: number, comProva: number, semProva: { parte: Parte, trecho: string, motivo: Motivo }[] }} Conferencia
+ * @typedef {{ texto: string, valor: number, antes: string, depois: string }} Dito
  */
 
-const NUMERO = /\d+(?:\.\d{3})+(?:,\d+)?|\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:[.,]\d+)?/g;
+export const PARTES = /** @type {Parte[]} */ (['o_que_mudou', 'por_que', 'o_que_fazer']);
+const NUMERO = /\d+(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?/g;
 const UFS = /\b(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)\b/g;
 /** Palavra de certeza não cabe em caso inconclusivo. */
-const CERTEZA = /\b(comprovad[oa]|com certeza|sem dúvida|certamente|confirmad[oa]|proven|undoubtedly|certainly|confirmed|comprobad[oa]|con certeza|sin duda|ciertamente|confirmad[oa])\b/gi;
+const CERTEZA = /\b(comprovad[oa]|com certeza|sem dúvida|certamente|confirmad[oa])\b/gi;
+const PARTE_DO_TODO = /^% d[aeo]s? (?:[\p{L}]+ )?(mudança|desvio|variação|aumento|alta|queda|piora)/iu;
+/** "subiu 179% da mudança" não quer dizer nada */
+const VERBO_DE_MUDANCA = /\b(sub|ca[iíe]|aument|diminu|pior|melhor|encurt|cresc|reduz)\S*(?: (?:em|para|de|cerca de))* $/i;
+const REFERENCIA = /esper|previs|normal|faixa|costum|habitual|limite/i;
 
-/** @param {string} t */
-const numeros = (t) => (t.match(NUMERO) ?? []).map((x) => {
-  const texto = x;
-  let valor;
-  if (/\d+\.\d{3}/.test(texto) && texto.includes(',')) valor = Number(texto.replace(/\./g, '').replace(',', '.'));
-  else if (/\d+,\d{3}/.test(texto) && texto.includes('.')) valor = Number(texto.replace(/,/g, ''));
-  else if (texto.includes(',') && !texto.includes('.')) valor = Number(texto.replace(/\./g, '').replace(',', '.'));
-  else valor = Number(texto.replace(/,/g, ''));
-  return { texto, valor };
-});
+/** @param {string} t @returns {Dito[]} */
+const numeros = (t) => [...t.matchAll(NUMERO)].map((x) => ({
+  texto: x[0], valor: Number(x[0].replace(/\./g, '').replace(',', '.')), antes: t.slice(0, x.index), depois: t.slice(x.index + x[0].length),
+}));
 
-/** Casas depois do separador decimal. 1.234 em português é milhar, não decimal. @param {string} texto */
-function casasDecimais(texto) {
-  const virgula = texto.lastIndexOf(','), ponto = texto.lastIndexOf('.');
-  if (virgula > ponto) return (texto.slice(virgula + 1) ?? '').length;
-  if (ponto > virgula) {
-    const frac = texto.slice(ponto + 1);
-    if (frac.length === 3 && (virgula >= 0 || /^\d{1,3}(?:\.\d{3})+$/.test(texto))) return 0;
-    return frac.length;
-  }
-  return 0;
+/** 9,4 sustenta 9 e 9,4, mas não 10: vale o arredondamento, não a aproximação. @param {Dito} dito @param {Dito} prova */
+function bate(dito, prova) {
+  const casas = (dito.texto.split(',')[1] ?? '').length;
+  return Math.abs(dito.valor - prova.valor) <= 0.5 * 10 ** -casas + 1e-9;
 }
 
-/** 9,4 sustenta 9 e 9,4, mas não 10: vale o arredondamento, não a aproximação. @param {{ texto: string, valor: number }} dito @param {number} prova */
-function bate(dito, prova) {
-  return Math.abs(dito.valor - prova) <= 0.5 * 10 ** -casasDecimais(dito.texto) + 1e-9;
+/** O número foi usado com o papel que tem na evidência? @param {Dito} dito @param {Dito} prova */
+function mesmoSentido(dito, prova) {
+  if (PARTE_DO_TODO.test(prova.depois)) return PARTE_DO_TODO.test(dito.depois) && !VERBO_DE_MUDANCA.test(dito.antes);
+  if (/(esperado era|faixa de|faixa de \S+ a) (R\$ )?$/.test(prova.antes) || /^\S* (esperad|no normal)/.test(prova.depois)) return REFERENCIA.test(dito.antes.slice(-60) + dito.depois.slice(0, 40));
+  // "de 17,8 para 11,6" não pode virar "de 11,6 para 17,8"
+  if (/\bde (R\$ )?$/.test(prova.antes) && /^\S* (dias )?para /.test(prova.depois)) return !/\bpara (R\$ )?$/.test(dito.antes);
+  if (/\bpara (R\$ )?$/.test(prova.antes)) return !(/\bde (R\$ )?$/.test(dito.antes) && /^\S* (dias )?para /.test(dito.depois));
+  return true;
 }
 
 /**
- * @param {TextoDaIA} texto
+ * @param {TextoDaIA | null} texto
  * @param {import('./texto.js').Evidencia[]} evidencias
  * @param {{ inconclusivo?: boolean }} [opcoes]
  * @returns {Conferencia}
@@ -52,67 +56,60 @@ export function conferirTexto(texto, evidencias, { inconclusivo = false } = {}) 
   const tudo = evidencias.map((e) => e.texto).join(' ');
   /** @type {Conferencia['semProva']} */
   const semProva = [];
-  let total = 0;
-  texto.frases.forEach((f, k) => {
+  let total = 0, comProva = 0;
+  for (const parte of PARTES) {
+    const f = texto?.[parte];
+    if (!f?.texto) { semProva.push({ parte, trecho: '-', motivo: 'fato' }); continue; }
     const citadas = f.fatos.filter((id) => porId.has(id));
-    if (!citadas.length || citadas.length < f.fatos.length) semProva.push({ frase: k, trecho: f.fatos.join(', ') || '-', motivo: 'fato' });
-    const provas = numeros(citadas.map((id) => porId.get(id)).join(' ')).map((x) => x.valor);
+    if (!citadas.length || citadas.length < f.fatos.length) semProva.push({ parte, trecho: f.fatos.join(', ') || '-', motivo: 'fato' });
+    const provas = citadas.flatMap((id) => numeros(porId.get(id) ?? ''));
     // o código da evidência não é número do negócio
     for (const dito of numeros(f.texto.replace(/\[?\bE\d+\b\]?/g, ''))) {
       total++;
-      if (!provas.some((p) => bate(dito, p))) semProva.push({ frase: k, trecho: dito.texto, motivo: 'numero' });
+      const iguais = provas.filter((p) => bate(dito, p));
+      if (!iguais.length) semProva.push({ parte, trecho: dito.texto, motivo: 'numero' });
+      else if (!iguais.some((p) => mesmoSentido(dito, p))) semProva.push({ parte, trecho: dito.texto + (dito.depois.startsWith('%') ? '%' : ''), motivo: 'sentido' });
+      else comProva++;
     }
-    for (const uf of f.texto.match(UFS) ?? []) if (!new RegExp(`\\b${uf}\\b`).test(tudo)) semProva.push({ frase: k, trecho: uf, motivo: 'nome' });
-    if (inconclusivo) for (const c of f.texto.match(CERTEZA) ?? []) semProva.push({ frase: k, trecho: c, motivo: 'certeza' });
-  });
-  const ruins = semProva.filter((x) => x.motivo === 'numero').length;
-  return { aprovado: texto.frases.length > 0 && semProva.length === 0, numeros: total, comProva: total - ruins, semProva };
+    for (const uf of f.texto.match(UFS) ?? []) if (!new RegExp(`\\b${uf}\\b`).test(tudo)) semProva.push({ parte, trecho: uf, motivo: 'nome' });
+    if (inconclusivo) for (const c of f.texto.match(CERTEZA) ?? []) semProva.push({ parte, trecho: c, motivo: 'certeza' });
+  }
+  return { aprovado: semProva.length === 0, numeros: total, comProva, semProva };
 }
 
-/** O pedido feito à IA. Só vai o que está nas evidências. @param {{ titulo: string, fazer: string, evidencias: import('./texto.js').Evidencia[], inconclusivo: boolean, idioma?: import('./nomes.js').Idioma, erros?: Conferencia['semProva'] }} a */
-export function pedirTexto({ titulo, fazer, evidencias, inconclusivo, idioma = 'pt', erros = [] }) {
-  const sistema = {
-    pt: [
-      'Você escreve para quem decide em uma operação de loja online. Escreva em português do Brasil, direto, sem jargão.',
-      'Escreva exatamente 3 frases curtas: o que mudou, por que mudou, o que fazer.',
-      'Use só as evidências. Em cada frase, liste em "fatos" os códigos das evidências usadas.',
-      'Copie os números como estão. Não some, não arredonde, não invente número, nome ou causa.',
-      inconclusivo ? 'Este caso é inconclusivo: diga que ainda não dá para afirmar a causa e o que já foi descartado.' : 'Na segunda frase, diga a causa apontada no parecer.',
-      'Não ponha os códigos das evidências dentro do texto.',
-    ],
-    en: [
-      'You write for the person who decides in an online store operation. Write in English, directly, without jargon.',
-      'Write exactly 3 short sentences: what changed, why it changed, what to do.',
-      'Use only the evidence. In each sentence, list in "fatos" the codes of the evidence used.',
-      'Copy the numbers as they are. Do not add, round, or invent a number, name or cause.',
-      inconclusivo ? 'This case is inconclusive: say that the cause cannot be stated yet and what has already been ruled out.' : 'In the second sentence, state the cause named in the opinion.',
-      'Do not put the evidence codes inside the text.',
-    ],
-    es: [
-      'Escribes para quien decide en una operación de tienda online. Escribe en español, directo, sin jerga.',
-      'Escribe exactamente 3 frases cortas: qué cambió, por qué cambió, qué hacer.',
-      'Usa solo las evidencias. En cada frase, lista en "fatos" los códigos de las evidencias usadas.',
-      'Copia los números como están. No sumes, no redondees, no inventes número, nombre o causa.',
-      inconclusivo ? 'Este caso es inconcluso: di que aún no se puede afirmar la causa y lo que ya se descartó.' : 'En la segunda frase, di la causa señalada en el parecer.',
-      'No pongas los códigos de las evidencias dentro del texto.',
-    ],
-  }[idioma].join('\n');
-  const bloco = evidencias.map((e) => `${e.id}: ${e.texto}`).join('\n');
-  const recusa = erros.length ? {
-    pt: `\n\nA versão anterior foi recusada. Corrija: ${erros.map((e) => `na frase ${e.frase + 1}, "${e.trecho}" não está nas evidências citadas`).join('; ')}.`,
-    en: `\n\nThe previous version was refused. Correct: ${erros.map((e) => `in sentence ${e.frase + 1}, "${e.trecho}" is not in the cited evidence`).join('; ')}.`,
-    es: `\n\nLa versión anterior fue rechazada. Corrige: ${erros.map((e) => `en la frase ${e.frase + 1}, "${e.trecho}" no está en las evidencias citadas`).join('; ')}.`,
-  }[idioma] : '';
-  const usuario = {
-    pt: `Parecer: ${titulo}.\nAção proposta: ${fazer}\n\nEvidências:\n${bloco}${recusa}`,
-    en: `Opinion: ${titulo}.\nProposed action: ${fazer}\n\nEvidence:\n${bloco}${recusa}`,
-    es: `Parecer: ${titulo}.\nAcción propuesta: ${fazer}\n\nEvidencias:\n${bloco}${recusa}`,
-  }[idioma];
+const RECUSA = /** @type {Record<Motivo, (trecho: string) => string>} */ ({
+  numero: (t) => `o número ${t} não está nas evidências citadas`,
+  sentido: (t) => `o número ${t} foi usado com outro sentido; copie também as palavras em volta dele`,
+  nome: (t) => `${t} não aparece nas evidências`,
+  fato: () => 'cite só códigos de evidência que existem',
+  certeza: (t) => `o caso é inconclusivo, então "${t}" não cabe`,
+});
+
+/** Um caso inventado só para mostrar o formato. Fica no começo do pedido, que o servidor guarda em cache. */
+const EXEMPLO = `Evidências do exemplo:
+E1: Na semana de 03/02/2020, 12,0% das entregas chegaram depois do prazo. O esperado era 5,0%, com faixa de 3,0% a 8,0%.
+E2: O grupo GO concentra 90% do desvio, com 10% das entregas.
+E3: Tempo de postagem da loja: de 2,0 para 6,0 dias, o que responde por 88% da mudança.
+E4: A mesma explicação apareceu nas duas metades dos pedidos, separadas ao meio.
+E5: Ação proposta: cobrar a postagem dos 40 pedidos parados.
+Resposta do exemplo:
+{"o_que_mudou":{"texto":"Em GO, 12,0% das entregas chegaram depois do prazo, e o esperado era 5,0%. O estado concentra 90% do desvio.","fatos":["E1","E2"]},"por_que":{"texto":"As lojas passaram a postar em 6,0 dias, e antes levavam 2,0. Isso responde por 88% da mudança e apareceu nas duas metades dos pedidos.","fatos":["E3","E4"]},"o_que_fazer":{"texto":"Cobre a postagem dos 40 pedidos parados.","fatos":["E5"]}}`;
+
+/** O pedido feito à IA. Só vai o que está nas evidências. @param {{ titulo: string, evidencias: import('./texto.js').Evidencia[], inconclusivo: boolean, erros?: Conferencia['semProva'] }} a */
+export function pedirTexto({ titulo, evidencias, inconclusivo, erros = [] }) {
+  const sistema = [
+    'Você escreve o recado que chega para quem cuida da operação de uma loja online. Português do Brasil, frases curtas, sem jargão.',
+    'o_que_mudou: o indicador, o lugar, o valor da semana e o esperado.',
+    'por_que: a causa do parecer e o teste que a sustenta. Se o parecer disser que não dá para afirmar a causa, diga isso e o que já foi descartado.',
+    'o_que_fazer: a ação proposta, com o número que a justifica.',
+    'Em "fatos", liste os códigos das evidências usadas em cada parte, sem pôr os códigos no texto.',
+    'Copie cada número com o sentido que ele tem na evidência. "Responde por 88% da mudança" não é "subiu 88%". Não some, não arredonde, não invente número, nome ou causa.',
+    EXEMPLO,
+  ].join('\n');
+  const usuario = `Parecer: ${titulo}.${inconclusivo ? ' O caso é inconclusivo.' : ''}\n\nEvidências:\n${evidencias.map((e) => `${e.id}: ${e.texto}`).join('\n')}${erros.length ? `\n\nA versão anterior foi recusada: ${erros.map((e) => `em ${e.parte}, ${RECUSA[e.motivo](e.trecho)}`).join('; ')}. Reescreva.` : ''}`;
   return [{ role: 'system', content: sistema }, { role: 'user', content: usuario }];
 }
 
+const FRASE = { type: 'object', additionalProperties: false, required: ['texto', 'fatos'], properties: { texto: { type: 'string' }, fatos: { type: 'array', minItems: 1, maxItems: 4, items: { type: 'string' } } } };
 /** Formato da resposta, no padrão JSON Schema. */
-export const FORMATO_DO_TEXTO = {
-  type: 'object', additionalProperties: false, required: ['frases'],
-  properties: { frases: { type: 'array', minItems: 3, maxItems: 3, items: { type: 'object', additionalProperties: false, required: ['texto', 'fatos'], properties: { texto: { type: 'string' }, fatos: { type: 'array', minItems: 1, items: { type: 'string' } } } } } },
-};
+export const FORMATO_DO_TEXTO = { type: 'object', additionalProperties: false, required: PARTES, properties: Object.fromEntries(PARTES.map((p) => [p, FRASE])) };

@@ -54,6 +54,7 @@ export const FATORES = {
 };
 /** @type {Record<string, Nome>} */
 export const EVENTOS = {
+  recesso: ['recesso de fim de ano', 'year-end recess', 'receso de fin de año'],
   black_friday: ['Black Friday', 'Black Friday', 'Black Friday'], natal: ['Natal', 'Christmas', 'Navidad'], dia_das_maes: ['Dia das Mães', "Mother's Day", 'Día de la Madre'], dia_dos_pais: ['Dia dos Pais', "Father's Day", 'Día del Padre'],
   dia_dos_namorados: ['Dia dos Namorados', "Brazilian Valentine's Day", 'Día de los Enamorados'], dia_das_criancas: ['Dia das Crianças', "Children's Day", 'Día del Niño'], confraternizacao: ['Ano Novo', 'New Year', 'Año Nuevo'],
   carnaval: ['Carnaval', 'Carnival', 'Carnaval'], cinzas: ['Quarta-feira de Cinzas', 'Ash Wednesday', 'Miércoles de Ceniza'], sexta_santa: ['Sexta-feira Santa', 'Good Friday', 'Viernes Santo'], tiradentes: ['Tiradentes', 'Tiradentes Day', 'Tiradentes'],

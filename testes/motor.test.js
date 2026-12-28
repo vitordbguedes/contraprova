@@ -46,7 +46,7 @@ describe('cartas e história', () => {
     const { semanas, casos } = refazer(base, 26, 84);
     assert.equal(semanas.length, 59);
     assert.equal(semanas.reduce((s, x) => s + x.metricas.length, 0), 354);
-    assert.equal(casos.length, 21);
+    assert.equal(casos.length, 22);
     assert.ok(casos.every((c) => c.laudos.length >= 1));
   });
 });

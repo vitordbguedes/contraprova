@@ -7,8 +7,9 @@ import { data, diaDe } from './base.js';
  *
  * feriado: banco, loja e transportadora param. Explica buraco de postagem, entrega e aprovação.
  * comercial: a compra sobe perto da data. Explica pico de pedido e de receita.
+ * recesso: entre o Natal e o Ano Novo a compra cai a semana inteira.
  *
- * @typedef {{ dia: number, id: string, tipo: 'feriado'|'comercial', antes: number, depois: number }} Evento
+ * @typedef {{ dia: number, id: string, tipo: 'feriado'|'comercial'|'recesso', antes: number, depois: number }} Evento
  */
 
 /** Domingo de Páscoa pelo algoritmo de Meeus. @param {number} ano */
@@ -48,6 +49,7 @@ export function eventosDoAno(ano) {
     [blackFriday, 'black_friday', 1, 4], [fixo('12-25'), 'natal', 18, 0],
   ];
   return [
+    { dia: fixo('12-26'), id: 'recesso', tipo: /** @type {const} */ ('recesso'), antes: 1, depois: 6 },
     ...feriados.map(([dia, id]) => ({ dia, id, tipo: /** @type {const} */ ('feriado'), antes: 0, depois: 0 })),
     ...comerciais.map(([dia, id, antes, depois]) => ({ dia, id, tipo: /** @type {const} */ ('comercial'), antes, depois })),
   ].sort((a, b) => a.dia - b.dia);

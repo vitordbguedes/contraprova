@@ -21,7 +21,7 @@ function tabela(base, metrica, leitura) {
 export function maiorContribuicao(base, metrica, leitura) {
   const sinal = leitura.sentido === 'acima' ? 1 : -1;
   const todas = tabela(base, metrica, leitura).flatMap((t) => t.celulas.map((c) => ({ dimensao: t.dimensao, valores: [c.valor], q: sinal * (c.observado - c.esperado) })));
-  return [todas.reduce((a, b) => (b.q > a.q ? b : a))];
+  return todas.length ? [todas.reduce((a, b) => (b.q > a.q ? b : a))] : [];
 }
 
 /** O valor que mais variou em proporção, entre os que têm pelo menos 30 pedidos esperados na semana. @type {Rival} */

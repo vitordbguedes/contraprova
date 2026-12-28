@@ -92,6 +92,10 @@ export function atualizar(memoria, semana, lidas, laudos) {
   });
 }
 
+const PESO = { firme: 0, ressalva: 1, inconclusiva: 2 };
+/** O laudo que melhor explica o caso: o mais firme e, entre iguais, o mais antigo. @param {Caso} caso */
+export const laudoPrincipal = (caso) => [...caso.laudos].sort((a, b) => PESO[a.parecer.firmeza] - PESO[b.parecer.firmeza] || a.leitura.semana - b.leitura.semana)[0];
+
 /** @param {Caso} caso @param {Estado} estado @param {number} semana */
 const fechar = (caso, estado, semana) => Object.assign(caso, { estado, fechou: semana });
 
