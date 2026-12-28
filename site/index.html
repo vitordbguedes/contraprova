@@ -5,14 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Contraprova</title>
   <meta name="description" content="Quando um indicador sai da faixa, a Contraprova procura onde mudou, testa a explicação e propõe a ação.">
+  <meta name="author" content="Vitor Guedes">
+  <meta name="copyright" content="© 2026 Vitor Guedes">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fontes/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fontes/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
   <a class="pular" href="#conteudo" data-t="skip">Ir para o conteúdo</a>
   <header class="topo">
     <a class="portfolio" href="https://vitordbguedes.github.io/vitor-guedes-portfolio/" data-t="portfolio">Portfólio</a>
-    <strong class="marca">Contraprova</strong>
+    <div class="identidade">
+      <strong class="marca">Contraprova</strong>
+      <a class="assinatura" href="https://vitordbguedes.github.io/vitor-guedes-portfolio/" target="_blank" rel="noopener"><span data-t="por">por</span> <span class="sig-mark"><i>V</i>itor<sup aria-hidden="true">✦</sup></span></a>
+    </div>
     <div class="lang" role="group" aria-label="Idioma" data-aria="lang">
       <button type="button" data-lang="pt">PT</button>
       <button type="button" data-lang="en">EN</button>
@@ -57,8 +64,13 @@
       <article id="laudo-plantado" class="laudo"></article>
     </section>
   </main>
-  <footer>
-    <p data-t="credito"></p>
+  <footer class="rodape">
+    <a class="selo" href="https://vitordbguedes.github.io/vitor-guedes-portfolio/" target="_blank" rel="noopener"><span class="sig-mark"><i>V</i>itor Guedes<sup aria-hidden="true">✦</sup></span></a>
+    <p class="copyright" data-t="copyright">© 2026 Vitor Guedes · Contraprova, projeto autoral. Todos os direitos reservados.</p>
+    <nav class="rodape-links" aria-label="Vitor Guedes">
+      <a href="https://vitordbguedes.github.io/vitor-guedes-portfolio/" target="_blank" rel="noopener"><span data-t="portfolio">Portfólio</span> <span aria-hidden="true">↗</span></a>
+      <a href="https://www.linkedin.com/in/vitormbguedes" target="_blank" rel="noopener">LinkedIn <span aria-hidden="true">↗</span></a>
+    </nav>
   </footer>
   <script type="module" src="site/app.js"></script>
 </body>
