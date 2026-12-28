@@ -1,6 +1,6 @@
 // @ts-check
 import { NULO, ultimoDia } from './base.js';
-import { linhasPorSemana } from './catalogo.js';
+import { METRICAS, linhasPorSemana } from './catalogo.js';
 import { mediana, quantil } from './estatistica.js';
 import { filtrar } from './onde.js';
 
@@ -71,7 +71,7 @@ const CONTAS = {
     const prazo = /** @param {number[]} l */ (l) => mediana(l.map((i) => b.diaPrometido[i] - b.diaCompra[i]));
     const d = dias(semana);
     const sugerido = Math.ceil(quantil(d, 1 - ATRASO_ACEITO));
-    const daSemana = (linhasPorSemana(b, { dia: 'diaEntrega' }).get(caso.leitura.semana) ?? []);
+    const daSemana = (linhasPorSemana(b, METRICAS.atraso).get(caso.leitura.semana) ?? []);
     /** @type {Map<number, number[]>} */
     const porUf = new Map();
     for (const i of daSemana) if (!dentro(i)) porUf.set(b.uf[i], [...(porUf.get(b.uf[i]) ?? []), i]);

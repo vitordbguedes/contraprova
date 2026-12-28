@@ -68,7 +68,10 @@ for (const nome of /** @type {import('../motor/plantar.js').NomeProblema[]} */ (
     const filtros = espalhado || !ficha.dimensoes.length ? [] : sortearRecorte(sabido, linhas, ficha.dimensoes);
     if (!filtros) continue;
     // boleto já passa de 24 horas por natureza: problema de aprovação é plantado no cartão
-    if (ficha.metrica === 'aprovacao') filtros[k % 2 ? 'push' : 'splice'](.../** @type {any} */ (k % 2 ? [CARTAO] : [0, 1, CARTAO]));
+    if (ficha.metrica === 'aprovacao') {
+      if (k % 2) filtros.push(CARTAO);
+      else filtros.splice(0, 1, CARTAO);
+    }
     const forca = escolhe(FORCA[nome]);
     const { base: b, afetados } = plantar(sabido, { nome, semana, filtros, forca, semente: Math.floor(sorte() * 1e9) });
     const leitura = reler(metrica, serieSemanal(b, metrica, semana), leitura0);
