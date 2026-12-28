@@ -32,7 +32,7 @@ export function arranjos(d) {
   // campo: a parte das entregas atrasadas, por semana e estado
   for (let s = 0; s < S; s++) for (let u = 0; u < U; u++) {
     const k = s * U + u, t = d.taxa[u][s];
-    por(campo, k, [x(s), 0, ((U - 1) / 2 - u) * PASSO], [B, t === null ? 0.03 : 0.05 + Math.min(t, 0.5) * 8.5, B], t === null ? 0 : Math.min(1, t / 0.32));
+    por(campo, k, [x(s), 0, ((U - 1) / 2 - u) * PASSO], [B, t === null ? 0.03 : 0.05 + Math.min(t, 0.5) * 8.5, B], t === null ? 0 : Math.min(0.96, t / 0.42));
   }
 
   // vigia: seis indicadores, 59 semanas, em desvios do normal. A placa de vidro vai de -3 a +3
@@ -40,14 +40,14 @@ export function arranjos(d) {
     const k = s * U + u;
     if (u >= d.cartas.length) { some(vigia, k); continue; }
     const z = Math.max(-9, Math.min(11, d.cartas[u][s])), h = Math.max(0.04, Math.abs(z) * CARTA.escala), y = CARTA.y(u);
-    por(vigia, k, [x(s), z >= 0 ? y : y - h, CARTA.z(u)], [B * 0.8, h, B * 0.8], d.fora[u][s] ? 0.95 : 0.06);
+    por(vigia, k, [x(s), z >= 0 ? y : y - h, CARTA.z(u)], [B * 0.8, h, B * 0.8], d.fora[u][s] ? 0.84 : 0.05);
   }
 
   // onde: quanto cada estado soma no atraso do país. Na frente a semana do caso, atrás o histórico
   for (let s = 0; s < S; s++) for (let u = 0; u < U; u++) {
     const k = s * U + u, h = 0.03 + d.estratos[s][u] * ONDE.escala, hoje = s === S - 1;
     por(onde, k, [ONDE.x(u), 0, hoje ? ONDE.frente : ONDE.frente - 1 - (S - 1 - s) * 0.17],
-      hoje ? [0.5, h, 0.5] : [0.4, h * 0.55, 0.12], hoje && d.apontados.includes(u) ? 1 : hoje ? 0.12 : 0.02);
+      hoje ? [0.46, h, 0.46] : [0.36, h * 0.6, 0.13], hoje && d.apontados.includes(u) ? 0.86 : hoje ? 0.16 : 0.04);
   }
 
   // por quê: os blocos divididos na proporção de cada fator
@@ -56,7 +56,7 @@ export function arranjos(d) {
     const quantos = j === d.fatores.length - 1 ? N - feitos : Math.round(N * f.parte);
     for (let q = 0; q < quantos; q++) {
       const camada = Math.floor(q / 64), c = q % 64;
-      por(porque, feitos + q, [TORRE.x(j) + ((c % 8) - 3.5) * 0.3, camada * 0.3, (Math.floor(c / 8) - 3.5) * 0.3], [0.27, 0.27, 0.27], j === 0 ? 0.55 + 0.45 * sorte(q) : 0.08);
+      por(porque, feitos + q, [TORRE.x(j) + ((c % 8) - 3.5) * 0.3, camada * 0.3, (Math.floor(c / 8) - 3.5) * 0.3], [0.285, 0.285, 0.285], j === 0 ? 0.5 + 0.38 * (camada / 20) + 0.08 * sorte(q) : 0.08);
     }
     feitos += quantos;
   });
@@ -81,7 +81,7 @@ export function arranjos(d) {
     if (i >= d.entregas.length) { some(acao, i); some(ficou, i); continue; }
     const [dias, atrasou] = d.entregas[i], dia = Math.min(dias, ENTREGA.max), q = pilha.get(dia) ?? 0;
     pilha.set(dia, q + 1);
-    const p = [ENTREGA.x(dia), Math.floor(q / 6) * 0.3, ((q % 6) - 2.5) * 0.3], t = [0.27, 0.27, 0.27];
+    const p = [ENTREGA.x(dia), Math.floor(q / 9) * 0.3, ((q % 9) - 4) * 0.3], t = [0.27, 0.27, 0.27];
     por(acao, i, p, t, atrasou ? 1 : 0.07);
     por(ficou, i, p, t, dias > d.prazo.sugerido ? 1 : 0.07);
   }
@@ -100,7 +100,7 @@ export function arranjos(d) {
 }
 
 export const CARTA = { escala: 0.2, y: /** @param {number} m */ (m) => 1.2 + m * 0.62, z: /** @param {number} m */ (m) => 3.6 - m * 1.45 };
-export const ONDE = { escala: 62, frente: 4.2, x: /** @param {number} u */ (u) => (u - 13) * 0.72 };
+export const ONDE = { escala: 62, frente: 4.2, x: /** @param {number} u */ (u) => (u - 10.5) * 0.62 };
 export const TORRE = { x: /** @param {number} j */ (j) => (j - 1) * 4.2 };
 export const PAREDE = { x: /** @param {number} p */ (p) => (p - 3.5) * 2.3 };
 export const ENTREGA = { max: 36, x: /** @param {number} dia */ (dia) => (dia - 15) * 0.46 };
@@ -115,8 +115,8 @@ export function ancoras(d) {
     onde: [0, 4, 1, 6].map((u) => ({ id: d.uf[u], em: [ONDE.x(u), hoje[u] * ONDE.escala + 0.25, ONDE.frente], lado: 'cima' })),
     porque: d.fatores.map((f, j) => ({ id: f.nome, em: [TORRE.x(j), Math.ceil((d.fatores[j].parte * 1593) / 64) * 0.3 + 0.3, 0], lado: 'cima' })),
     provas: d.provas.map(([id], p) => ({ id, em: [PAREDE.x(p), 4.35, 0], lado: 'cima' })),
-    acao: [{ id: 'agora', em: [ENTREGA.x(d.prazo.agora + 0.5), 6.3, 0], lado: 'cima' }],
-    ficou: [{ id: 'sugerido', em: [ENTREGA.x(d.prazo.sugerido + 0.5), 6.3, 0], lado: 'cima' }],
+    acao: [{ id: 'agora', em: [ENTREGA.x(d.prazo.agora + 0.5), 4.7, 0], lado: 'cima' }],
+    ficou: [{ id: 'sugerido', em: [ENTREGA.x(d.prazo.sugerido + 0.5), 4.7, 0], lado: 'cima' }],
     retorno: [{ id: 'limite', em: [x(0) - 0.4, d.regua.superior * RETORNO.escala, 0], lado: 'esq' }],
   };
 }

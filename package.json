@@ -23,6 +23,7 @@
     "@fontsource-variable/funnel-display": "^6.0.0",
     "@fontsource-variable/funnel-sans": "^6.0.0",
     "@types/node": "^24.0.0",
+    "@types/three": "^0.188.0",
     "esbuild": "^0.28.0",
     "eslint": "^9.0.0",
     "globals": "^16.0.0",

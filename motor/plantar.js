@@ -110,3 +110,33 @@ export function plantar(base, { nome, semana, filtros, forca, semente = 1 }) {
   }
   return { base: nova, afetados };
 }
+
+/** Quanto dois grupos de pedidos coincidem: 1 é o mesmo grupo. @param {Set<number>} a @param {Set<number>} b */
+function coincide(a, b) {
+  let juntos = 0;
+  for (const i of a) if (b.has(i)) juntos++;
+  return juntos / (a.size + b.size - juntos || 1);
+}
+
+/** O grupo apontado é o plantado? Sete em cada dez pedidos em comum bastam, porque o mesmo grupo pode ter dois nomes. */
+const MESMO_GRUPO = 0.7;
+
+/**
+ * Compara o que o motor respondeu com o que foi plantado.
+ * @param {import('./base.js').Base} base base com o problema plantado
+ * @param {{ nome: NomeProblema, filtros: import('./onde.js').Filtro[] }} plantio
+ * @param {number[]} linhas pedidos em que os grupos são comparados
+ */
+export function gabarito(base, { nome, filtros }, linhas) {
+  const ficha = PROBLEMAS[nome];
+  const grupo = /** @param {import('./onde.js').Filtro[]} f */ (f) => new Set(linhas.filter(filtrar(base, f)));
+  const certo = grupo(filtros);
+  const lugar = /** @param {import('./onde.js').Filtro[]} f */ (f) => (filtros.length ? f.length > 0 && coincide(grupo(f), certo) >= MESMO_GRUPO : f.length === 0);
+  return {
+    lugar,
+    /** @param {import('./contraprovas.js').Parecer} p @param {import('./onde.js').Onde} onde */
+    onde: (p, onde) => (ficha.dimensoes.length && !filtros.length ? p.alcance !== 'localizada' || p.causaEspalhada : lugar(onde.escopo === 'localizada' ? onde.filtros : [])),
+    /** @param {import('./contraprovas.js').Parecer} p */
+    causa: (p) => (ficha.causa === 'venda' ? ['venda_por_loja', 'lojas', 'mais_de_uma'].includes(p.causa) : p.causa === ficha.causa),
+  };
+}

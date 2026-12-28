@@ -1,6 +1,6 @@
 // @ts-check
 import {
-  AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, Color, DoubleSide, Group, InstancedBufferAttribute, InstancedBufferGeometry,
+  AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, Color, DoubleSide, FrontSide, Group, InstancedBufferAttribute, InstancedBufferGeometry,
   Mesh, NormalBlending, PerspectiveCamera, PlaneGeometry, Points, Scene, ShaderMaterial, Vector3, WebGLRenderer,
 } from 'three';
 import { CARTA, ENTREGA, MOMENTOS, PASSO, RETORNO, ancoras, arranjos } from './palco.js';
@@ -10,14 +10,14 @@ import { CARTA, ENTREGA, MOMENTOS, PASSO, RETORNO, ancoras, arranjos } from './p
 const FUNDO = '#08090d';
 /** Câmera de cada momento: de onde olha e para onde. */
 const CAMERA = /** @type {Record<Momento, { de: number[], para: number[] }>} */ ({
-  campo: { de: [-7.5, 8.2, 14.5], para: [0.6, 0.4, -0.4] },
-  vigia: { de: [-8.5, 7.4, 15.5], para: [0.2, 2.1, 0] },
-  onde: { de: [-5.2, 4.6, 14.6], para: [-0.8, 1.3, 0] },
+  campo: { de: [-10.5, 9.4, 17.5], para: [0.4, 0.6, 0.2] },
+  vigia: { de: [-9.5, 8.4, 18.5], para: [0.2, 2.2, 0] },
+  onde: { de: [-5.6, 5.6, 16.6], para: [0, 1.5, 0] },
   porque: { de: [-6.4, 5.8, 13.4], para: [0, 2.2, 0] },
   provas: { de: [-13.2, 5.6, 12.4], para: [0.2, 1.7, 0] },
   acao: { de: [-3.6, 4.6, 15.2], para: [-0.2, 2, 0] },
   ficou: { de: [-2.2, 4.2, 14.4], para: [0.2, 2, 0] },
-  retorno: { de: [-9.6, 4.4, 14.8], para: [0.4, 1.6, 0] },
+  retorno: { de: [-10.5, 5.4, 18.5], para: [0.4, 1.6, 0] },
 });
 
 const MOVE = /* glsl */`
@@ -43,7 +43,7 @@ const MOVE = /* glsl */`
 /** Do frio ao fora da faixa: ardósia, iodo, âmbar, quase branco. */
 const COR = /* glsl */`
   vec3 rampa(float c) {
-    vec3 a = vec3(0.085, 0.105, 0.15), b = vec3(0.34, 0.17, 0.075), m = vec3(0.86, 0.45, 0.07), f = vec3(1.0, 0.74, 0.27), g = vec3(1.0, 0.94, 0.8);
+    vec3 a = vec3(0.15, 0.18, 0.25), b = vec3(0.3, 0.17, 0.12), m = vec3(0.72, 0.36, 0.07), f = vec3(0.95, 0.62, 0.16), g = vec3(1.0, 0.82, 0.5);
     if (c < 0.3) return mix(a, b, c / 0.3);
     if (c < 0.62) return mix(b, m, (c - 0.3) / 0.32);
     if (c < 0.88) return mix(m, f, (c - 0.62) / 0.26);
@@ -76,26 +76,28 @@ const fragmento = /* glsl */`
     vec3 cor = rampa(clamp(vCalor, 0.0, 1.0));
     float topo = step(0.5, n.y);
     // estratos: camadas finas na lateral, com espessura e tom irregulares, como um testemunho de sondagem
-    float faixa = vMundo.y * 9.0 + 0.35 * sin(vMundo.x * 2.1 + vMundo.z * 1.7);
-    float camada = floor(faixa);
-    float tom = 0.8 + 0.34 * acaso(vec3(camada, floor(vMundo.x * 2.0), floor(vMundo.z * 2.0)));
-    float junta = smoothstep(0.0, 0.14, fract(faixa));
-    cor *= mix(tom * mix(0.62, 1.0, junta), 1.0, topo);
+    float onda = 0.5 * sin(vMundo.x * 0.9 + vMundo.z * 1.3) + 0.22 * sin(vMundo.x * 2.7 - vMundo.z * 2.1);
+    float faixa = vMundo.y * 6.0 + onda;
+    float camada = floor(faixa), dentro = fract(faixa);
+    float tom = mix(0.72, 1.14, acaso(vec3(camada, 3.0, 7.0)));
+    float fino = 0.94 + 0.1 * sin((vMundo.y + onda * 0.12) * 95.0);
+    cor *= mix(tom * fino * mix(0.7, 1.0, smoothstep(0.0, 0.1, dentro)), 1.06, topo);
     // grão da superfície
-    cor *= 0.9 + 0.2 * acaso(floor(vMundo * 46.0));
+    cor *= 0.9 + 0.2 * acaso(floor(vMundo * 62.0));
     // luz principal, contraluz fria e escurecimento perto do chão
     float chave = max(0.0, dot(n, normalize(vec3(-0.55, 0.85, 0.5))));
     float contra = pow(max(0.0, dot(n, normalize(vec3(0.8, 0.25, -0.55)))), 1.5);
-    float base = mix(0.45, 1.0, smoothstep(0.0, 0.9, vMundo.y));
-    vec3 luz = vec3(0.34, 0.38, 0.5) + vec3(1.25, 1.12, 0.95) * chave;
+    float base = mix(0.4, 1.0, smoothstep(0.0, 1.1, vMundo.y));
+    vec3 luz = vec3(0.36, 0.4, 0.52) + vec3(1.0, 0.92, 0.82) * chave;
     vec3 final = cor * luz * base + vec3(0.12, 0.2, 0.34) * contra * 0.7;
     // aresta polida
     vec3 d = min(vLado + vec3(0.5, 0.0, 0.5), vec3(0.5, 1.0, 0.5) - vLado) * vTam;
     float a = n.y > 0.5 ? min(d.x, d.z) : (abs(n.x) > 0.5 ? min(d.y, d.z) : min(d.x, d.y));
-    final += (cor * 1.6 + vec3(0.06, 0.075, 0.1)) * (1.0 - smoothstep(0.0, 0.022, a)) * 0.55;
+    final += (cor * 0.9 + vec3(0.05, 0.06, 0.08)) * (1.0 - smoothstep(0.0, 0.016, a)) * 0.5;
     // o que saiu da faixa emite luz, mais forte no alto
     float quente = smoothstep(0.32, 1.0, vCalor);
-    final += rampa(min(1.0, vCalor + 0.08)) * quente * mix(0.25, 0.95, vLado.y);
+    float alto = clamp(vMundo.y / 4.5, 0.0, 1.0);
+    final += rampa(min(1.0, vCalor + 0.06)) * quente * mix(0.06, 0.42, max(vLado.y * vLado.y * 0.7, alto));
     final += vec3(0.5, 0.62, 0.85) * vVarre * (0.1 + 0.35 * topo);
     if (uTemFoco > 0.0) final = mix(final, final * mix(0.38, 1.12, vFoco) + vec3(0.16, 0.18, 0.22) * vFoco * topo, uTemFoco);
     float longe = distance(vMundo, uCamera);
@@ -132,7 +134,7 @@ export function criarCena({ tela, dados, parada = false }) {
   brilho.setAttribute('position', new BufferAttribute(new Float32Array(N * 3), 3));
 
   /** @param {boolean} espelho */
-  const pedra = (espelho) => new ShaderMaterial({ vertexShader: vertice, fragmentShader: fragmento, uniforms: { ...u, uEspelho: { value: espelho ? 1 : 0 } }, transparent: espelho, side: espelho ? DoubleSide : undefined, depthWrite: true });
+  const pedra = (espelho) => new ShaderMaterial({ vertexShader: vertice, fragmentShader: fragmento, uniforms: { ...u, uEspelho: { value: espelho ? 1 : 0 } }, transparent: espelho, side: espelho ? DoubleSide : FrontSide, depthWrite: true });
   const reflexo = new Mesh(corpo, pedra(true)), blocos = new Mesh(corpo, pedra(false));
   reflexo.frustumCulled = blocos.frustumCulled = false;
   reflexo.renderOrder = 0; blocos.renderOrder = 2;
@@ -169,9 +171,9 @@ export function criarCena({ tela, dados, parada = false }) {
       precision mediump float; varying float vForca, vFoco; uniform float uTemFoco;
       void main() {
         float d = length(gl_PointCoord - 0.5) * 2.0;
-        float a = pow(max(0.0, 1.0 - d), 2.6) * vForca * 0.17 * mix(1.0, 0.25 + 0.9 * vFoco, uTemFoco);
+        float a = pow(max(0.0, 1.0 - d), 2.6) * vForca * 0.13 * mix(1.0, 0.25 + 0.9 * vFoco, uTemFoco);
         if (a < 0.002) discard;
-        gl_FragColor = vec4(vec3(1.0, 0.62, 0.2) * a, a);
+        gl_FragColor = vec4(vec3(1.0, 0.56, 0.16) * a, a);
       }`,
   }));
   faiscas.frustumCulled = false; faiscas.renderOrder = 4;
@@ -200,7 +202,7 @@ export function criarCena({ tela, dados, parada = false }) {
   const faixas = new Group();
   const vFaixa = vidro([0.55, 0.68, 0.95], 0.07);
   dados.cartas.forEach((_, m) => faixas.add(placa(vFaixa, [S * PASSO + 0.3, 6 * CARTA.escala, 0.62], [0, CARTA.y(m), CARTA.z(m)])));
-  const vPrazo = vidro([1, 0.92, 0.75], 0.1), prazo = placa(vPrazo, [0.05, 6, 2.6], [ENTREGA.x(dados.prazo.agora + 0.5), 3, 0]);
+  const vPrazo = vidro([1, 0.92, 0.75], 0.1), prazo = placa(vPrazo, [0.05, 4.4, 3.4], [ENTREGA.x(dados.prazo.agora + 0.5), 2.2, 0]);
   const vLimite = vidro([0.6, 0.74, 1], 0.1), limite = placa(vLimite, [S * PASSO + 0.4, dados.regua.superior * RETORNO.escala, 2.4], [0, (dados.regua.superior * RETORNO.escala) / 2, 0]);
   cena.add(reflexo, chao, blocos, faixas, prazo, limite, faiscas);
 

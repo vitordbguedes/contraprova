@@ -3,75 +3,141 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Contraprova</title>
-  <meta name="description" content="Quando um indicador sai da faixa, a Contraprova procura onde mudou, testa a explicação e propõe a ação.">
+  <title>Contraprova, por Vitor Guedes</title>
+  <meta name="description" content="Fluxos n8n que acham por que um indicador do negócio mudou, testam a explicação e abrem a ação. Dados reais e públicos da Olist.">
   <meta name="author" content="Vitor Guedes">
   <meta name="copyright" content="© 2026 Vitor Guedes">
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="preload" href="fontes/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="fontes/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <meta name="theme-color" content="#08090d">
+  <meta property="og:title" content="Contraprova, por Vitor Guedes">
+  <meta property="og:description" content="O indicador mudou. Antes de agir, prove por quê.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="icone.svg" type="image/svg+xml">
+  <link rel="preload" href="fontes/funnel-display.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="estilo.css">
+  <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
-  <a class="pular" href="#conteudo" data-t="skip">Ir para o conteúdo</a>
+  <a class="pular" href="#conteudo" data-t="pular"></a>
   <header class="topo">
-    <a class="portfolio" href="https://vitordbguedes.github.io/vitor-guedes-portfolio/" data-t="portfolio">Portfólio</a>
-    <div class="identidade">
-      <strong class="marca">Contraprova</strong>
-      <a class="assinatura" href="https://vitordbguedes.github.io/vitor-guedes-portfolio/" target="_blank" rel="noopener"><span data-t="por">por</span> <span class="sig-mark"><i>V</i>itor<sup aria-hidden="true">✦</sup></span></a>
-    </div>
-    <div class="lang" role="group" aria-label="Idioma" data-aria="lang">
-      <button type="button" data-lang="pt">PT</button>
-      <button type="button" data-lang="en">EN</button>
-      <button type="button" data-lang="es">ES</button>
+    <div class="barra">
+      <a class="marca" href="https://vitordbguedes.github.io/vitor-guedes-portfolio/" data-aria="voltar"><!--simbolo--><span>Vitor Guedes</span></a>
+      <a class="nome" href="#conteudo">Contraprova</a>
+      <nav data-aria="navFluxos">
+        <a href="#caso" data-t="navCaso"></a><a href="#negocio" data-t="navNegocio"></a><a href="#fluxos" data-t="navFluxos"></a><a href="#evidencia" data-t="navEvidencia"></a><a href="#testar" data-t="navTestar"></a>
+      </nav>
+      <div class="linguas" role="group" data-aria="idioma"><button type="button" data-lang="pt" lang="pt" aria-label="Português">PT</button><button type="button" data-lang="en" lang="en" aria-label="English">EN</button><button type="button" data-lang="es" lang="es" aria-label="Español">ES</button></div>
+      <a class="codigo" href="https://github.com/vitordbguedes/contraprova" data-t="codigo"></a>
     </div>
   </header>
-  <main id="conteudo" class="esperando">
-    <p class="lede" data-t="lede"></p>
-    <figure class="maquete" id="maquete">
-      <div class="maquete-palco"><canvas role="img"></canvas></div>
-      <figcaption>
-        <div class="maquete-paradas" role="group"></div>
-        <p class="maquete-parada"></p>
-        <p class="maquete-legenda"></p>
-      </figcaption>
-    </figure>
-    <script type="application/json" id="maquete-dados"></script>
-    <p class="aviso" data-t="aviso"></p>
-    <div class="abas" role="tablist">
-      <button type="button" role="tab" id="aba-historia" aria-selected="true" data-aba="historia" data-t="abaHistoria"></button>
-      <button type="button" role="tab" id="aba-plantar" aria-selected="false" data-aba="plantar" data-t="abaPlantar"></button>
+
+  <main id="conteudo">
+    <div class="percurso" id="percurso">
+      <div class="palco" aria-hidden="true"><canvas id="cena"></canvas><div class="rotulos" id="rotulos"></div></div>
+
+      <section class="abertura">
+        <div class="abertura-texto">
+          <p class="autoria-titulo"><!--simbolo--><span data-t="projetoDe"></span></p>
+          <h1>Contraprova</h1>
+          <p class="chamada" data-t="chamada"></p>
+          <p class="lede" data-t="lede"></p>
+        </div>
+        <div class="mesa">
+          <article class="laudo" id="laudo" aria-live="polite"></article>
+          <div class="tempo">
+            <p id="tempo-titulo" data-t="linhaDoTempo"></p>
+            <div class="regua" id="regua" role="group" aria-labelledby="tempo-titulo"></div>
+            <p class="legenda" data-t="legendaCena"></p>
+          </div>
+        </div>
+      </section>
+
+      <div id="caso" class="passos"><!--passos--></div>
     </div>
-    <p id="status" class="status"></p>
-    <section id="historia" class="painel">
-      <p id="resumo" class="resumo"></p>
-      <div class="grade">
-        <ol id="lista" class="lista"></ol>
-        <article id="laudo" class="laudo"><p data-t="escolher"></p></article>
+
+    <section class="faixa" id="negocio">
+      <div class="cabeca"><h2 data-t="negT"></h2><p data-t="neg"></p></div>
+      <div class="medidas">
+        <div class="medida grande"><b data-t="n1v"></b><p data-t="n1"></p></div>
+        <div class="medida"><b data-t="n3v"></b><p data-t="n3"></p></div>
+        <div class="medida"><b data-t="n2v"></b><p data-t="n2"></p></div>
+        <div class="medida"><b data-t="n4v"></b><p data-t="n4"></p></div>
+      </div>
+      <figure class="areas"><figcaption><h3 data-t="areasT"></h3><p data-t="areasS"></p></figcaption><div id="areas"></div></figure>
+    </section>
+
+    <section class="faixa" id="fluxos">
+      <div class="cabeca"><h2 data-t="fluT"></h2><p data-t="flu"></p></div>
+      <div class="oficina">
+        <div class="pilha" id="pilha" role="group" data-aria="camadas"></div>
+        <div class="bancada">
+          <div class="bancada-topo"><div><h3 id="fluxo-nome"></h3><p id="fluxo-nota"></p></div><button type="button" class="acao" id="rodar" data-t="rodar"></button></div>
+          <div class="tela-fluxo" id="tela-fluxo" tabindex="0"></div>
+          <div class="no-aberto" id="no-aberto" aria-live="polite"></div>
+          <p class="rodape-fluxo"><span data-t="fluTempo"></span> <a id="baixar" download data-t="baixar"></a></p>
+        </div>
       </div>
     </section>
-    <section id="plantar" class="painel" hidden>
-      <p data-t="plantarLede"></p>
-      <form id="forma-plantar" class="forma">
-        <label><span data-t="tipo"></span>
-          <select id="tipo"></select>
-        </label>
-        <label><span data-t="forca"></span>
-          <input id="forca" type="range" min="1" max="3" value="3">
-        </label>
-        <button type="submit" data-t="plantar"></button>
-      </form>
-      <article id="laudo-plantado" class="laudo"></article>
+
+    <section class="faixa" id="ia">
+      <div class="cabeca"><h2 data-t="iaT"></h2><p data-t="ia"></p></div>
+      <div class="conferencia">
+        <div>
+          <p class="menor" data-t="iaProve"></p>
+          <h3 data-t="iaEv"></h3><blockquote id="ia-evidencia" lang="pt"></blockquote>
+          <div class="prontas" id="prontas"></div>
+          <label for="frase" data-t="iaFrase"></label>
+          <textarea id="frase" rows="3" lang="pt" spellcheck="false"></textarea>
+          <p class="veredito" id="veredito" role="status"></p>
+        </div>
+        <div class="ia-medida">
+          <dl id="ia-numeros"></dl>
+          <p data-t="iaMod"></p>
+          <h3 data-t="vozT"></h3><p data-t="voz"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="faixa" id="evidencia">
+      <div class="cabeca"><h2 data-t="eviT"></h2><p data-t="evi"></p></div>
+      <dl class="provas-medidas" id="provas-medidas"></dl>
+      <div class="graficos">
+        <figure><figcaption><h3 data-t="ondeT"></h3><p data-t="ondeS"></p></figcaption><div id="metodos"></div><p class="menor" data-t="ondeNota"></p></figure>
+        <figure><figcaption><h3 data-t="porTipo"></h3></figcaption><div id="tipos"></div></figure>
+      </div>
+    </section>
+
+    <section class="faixa" id="testar">
+      <div class="cabeca"><h2 data-t="tesT"></h2><p data-t="tes"></p></div>
+      <div class="laboratorio">
+        <form id="plantio">
+          <label><span data-t="tProblema"></span><select id="t-problema"></select></label>
+          <label><span data-t="tLugar"></span><select id="t-lugar"></select></label>
+          <fieldset><legend data-t="tForca"></legend><div class="forcas" id="t-forca"></div></fieldset>
+          <button type="submit" class="acao" data-t="tPlantar"></button>
+        </form>
+        <div class="achado" id="achado" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="faixa dupla" id="limites">
+      <div><h2 data-t="limT"></h2><ul><li data-t="l1"></li><li data-t="l2"></li><li data-t="l3"></li><li data-t="l4"></li></ul></div>
+      <div><h2 data-t="proxT"></h2><p data-t="prox"></p></div>
+    </section>
+
+    <section class="faixa ficha" id="ficha">
+      <h2 data-t="fichaT"></h2>
+      <dl><div><dt data-t="k1"></dt><dd data-t="v1"></dd></div><div><dt data-t="k2"></dt><dd data-t="v2"></dd></div><div><dt data-t="k3"></dt><dd data-t="v3"></dd></div><div><dt data-t="k4"></dt><dd data-t="v4"></dd></div><div><dt data-t="k5"></dt><dd data-t="v5"></dd></div><div><dt data-t="k6"></dt><dd data-t="v6"></dd></div><div><dt data-t="k7"></dt><dd><a href="https://github.com/vitordbguedes/contraprova" data-t="v7"></a></dd></div></dl>
     </section>
   </main>
-  <footer class="rodape">
-    <a class="selo" href="https://vitordbguedes.github.io/vitor-guedes-portfolio/" target="_blank" rel="noopener"><span class="sig-mark"><i>V</i>itor Guedes<sup aria-hidden="true">✦</sup></span></a>
-    <p class="copyright" data-t="copyright">© 2026 Vitor Guedes · Contraprova, projeto autoral. Todos os direitos reservados.</p>
-    <nav class="rodape-links" aria-label="Vitor Guedes">
-      <a href="https://vitordbguedes.github.io/vitor-guedes-portfolio/" target="_blank" rel="noopener"><span data-t="portfolio">Portfólio</span> <span aria-hidden="true">↗</span></a>
-      <a href="https://www.linkedin.com/in/vitormbguedes" target="_blank" rel="noopener">LinkedIn <span aria-hidden="true">↗</span></a>
-    </nav>
+
+  <footer class="autoria">
+    <div class="selo"><!--selo--></div>
+    <div class="autoria-texto">
+      <a class="marca" href="https://vitordbguedes.github.io/vitor-guedes-portfolio/"><!--simbolo--><span>Vitor Guedes</span></a>
+      <p data-t="copyright"></p><p data-t="construido"></p><p data-t="credito"></p>
+    </div>
   </footer>
-  <script type="module" src="site/app.js"></script>
+  <script type="application/json" id="dados"></script>
+  <script type="module" src="app.js"></script>
 </body>
 </html>

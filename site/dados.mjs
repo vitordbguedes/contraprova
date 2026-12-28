@@ -4,10 +4,12 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { ateODia, data, primeiroDia, ultimoDia } from '../motor/base.js';
 import { HISTORICO, laudoPrincipal } from '../motor/casos.js';
-import { METRICAS, NOMES, linhasPorSemana } from '../motor/catalogo.js';
-import { filtrar } from '../motor/onde.js';
+import { lerTodas } from '../motor/carta.js';
+import { METRICAS, NOMES, linhasPorSemana, serieSemanal } from '../motor/catalogo.js';
+import { CHAVE, filtrar } from '../motor/onde.js';
+import { PROBLEMAS } from '../motor/plantar.js';
 import { AREAS, METRICAS_NOMES } from '../motor/nomes.js';
-import { evidencias, fazer, titulo } from '../motor/texto.js';
+import { evidencias, fazer, lugar, titulo } from '../motor/texto.js';
 
 /** @typedef {import('../motor/casos.js').Laudo} Laudo */
 /** @typedef {ReturnType<typeof import('../motor/casos.js').refazer>} Historia */
@@ -149,4 +151,56 @@ export function medido(nome) {
   const arquivo = new URL(`../avaliacao/resultados/${nome}.json`, import.meta.url);
   if (!existsSync(arquivo)) throw new Error(`falta avaliacao/resultados/${nome}.json`);
   return JSON.parse(readFileSync(arquivo, 'utf8'));
+}
+
+/** Quantos laudos chegam a cada área, sem contar os inconclusivos. @param {Historia} historia */
+export function porArea({ casos }) {
+  /** @type {Record<string, { nome: any, n: number }>} */
+  const r = {};
+  for (const l of casos.flatMap((c) => c.laudos)) (r[l.acao.area] ??= { nome: AREAS[l.acao.area], n: 0 }).n++;
+  return r;
+}
+
+/** O laudo que conta a história da página. @param {Historia} historia @param {import('../motor/base.js').Dicionario} dic */
+export function resumoDoCaso({ casos }, dic) {
+  const l = casos.flatMap((c) => c.laudos).find((x) => x.metrica === LAUDO_DE_ABERTURA.metrica && x.leitura.semana === LAUDO_DE_ABERTURA.semana);
+  if (!l) throw new Error('o laudo de abertura não existe mais na história');
+  const prazo = evidencias(l, dic, 'pt').find((e) => e.texto.startsWith('Prazo prometido'));
+  if (!prazo) throw new Error('o laudo de abertura não fala mais do prazo');
+  return { caso: { valor: l.leitura.valor, esperado: l.leitura.esperado, explica: l.onde.explica, peso: l.onde.peso }, evidenciaDoPrazo: prazo.texto };
+}
+
+/** Do mais fraco ao mais forte, por tipo de problema. */
+export const FORCAS = /** @type {Record<string, number[]>} */ ({
+  transito: [4, 8, 12], promessa: [5, 9, 13], preparo: [4, 8, 12], pagamento: [0.2, 0.4, 0.7], carimbo: [0.2, 0.4, 0.7], produto: [0.3, 0.5, 0.8],
+  nao_entregue: [0.1, 0.2, 0.4], queda: [0.5, 0.75, 1], preco: [0.6, 0.8, 1], sem_registro: [1, 2, 3], repetido: [0.25, 0.4, 0.6],
+});
+
+/**
+ * O que o visitante pode plantar: a semana normal mais estável de cada indicador e os lugares com volume nela.
+ * @param {import('../motor/base.js').Base} base @param {import('../motor/base.js').Dicionario} dic @param {(d: number) => string} data
+ */
+export function laboratorio(base, dic, data) {
+  return Object.fromEntries(Object.entries(PROBLEMAS).map(([nome, ficha]) => {
+    const m = METRICAS[ficha.metrica];
+    const calmas = lerTodas(m, serieSemanal(base, m, 84), 26, 84).filter((l) => l.semana >= 45 && !l.fora && Math.abs(l.desvios) < 1);
+    const largura = /** @param {import('../motor/carta.js').Leitura} l */ (l) => (l.superior - l.inferior) / (m.tipo === 'soma' ? l.esperado : 1);
+    const leitura = calmas.sort((a, b) => largura(a) - largura(b))[0];
+    const linhas = linhasPorSemana(base, m).get(leitura.semana) ?? [];
+    /** @type {{ filtros: import('../motor/onde.js').Filtro[], nome: any }[]} */
+    const lugares = [];
+    if (ficha.metrica === 'aprovacao') {
+      const valores = [dic.pagamento.indexOf('credit_card')];
+      lugares.push({ filtros: [{ dimensao: 'pagamento', valores }], nome: nosTres((i) => lugar([{ dimensao: 'pagamento', valores }], dic, i)) });
+    } else if (ficha.dimensoes.length) {
+      const dimensao = ficha.dimensoes[0], conta = new Map();
+      for (const i of linhas) conta.set(CHAVE[dimensao](base, i), (conta.get(CHAVE[dimensao](base, i)) ?? 0) + 1);
+      [...conta].filter(([, n]) => n / linhas.length >= 0.04).sort((a, b) => b[1] - a[1]).slice(0, 8).forEach(([valor]) => {
+        const filtros = [{ dimensao, valores: [valor] }];
+        lugares.push({ filtros, nome: nosTres((i) => lugar(filtros, dic, i)) });
+      });
+      lugares.push({ filtros: [], nome: null });
+    }
+    return [nome, { metrica: ficha.metrica, dia: data(leitura.semana * 7), leitura, forcas: FORCAS[nome], lugares }];
+  }));
 }
