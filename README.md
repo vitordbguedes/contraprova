@@ -44,3 +44,5 @@ A carga no Postgres está em `ferramentas/carregar.sh` e nos arquivos `sql/`.
 ## Autoria
 
 Projeto de Vitor Guedes. O motor, a avaliação e o site são dele. Licença MIT.
+
+A assinatura do site usa a fonte Instrument Serif, sob a SIL Open Font License 1.1 (`site/fontes/OFL.txt`).

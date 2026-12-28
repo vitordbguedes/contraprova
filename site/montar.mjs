@@ -25,6 +25,7 @@ writeFileSync(join(dist, 'index.html'), html.replace(vaga, vaga.replace('></', `
 
 cpSync(join(raiz, 'site/estilo.css'), join(dist, 'estilo.css'));
 cpSync(join(raiz, 'site/favicon.svg'), join(dist, 'favicon.svg'));
+cpSync(join(raiz, 'site/fontes'), join(dist, 'fontes'), { recursive: true });
 for (const arquivo of ['app.js', 'copia.js', 'maquete.js', 'historia.js']) cpSync(join(raiz, 'site', arquivo), join(dist, 'site', arquivo));
 cpSync(join(raiz, 'motor'), join(dist, 'motor'), { recursive: true });
 cpSync(join(raiz, 'dados/dicionario.json'), join(dist, 'dados/dicionario.json'));

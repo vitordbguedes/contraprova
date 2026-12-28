@@ -1,5 +1,16 @@
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("fontes/instrument-serif-latin-400-normal.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("fontes/instrument-serif-latin-400-italic.woff2") format("woff2");
+  font-weight: 400; font-style: italic; font-display: swap;
+}
 :root {
   color-scheme: light;
+  --selo: #2340ff;
   --papel: #fff;
   --fundo: #f2f3f5;
   --tinta: #101316;
@@ -24,6 +35,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
+    --selo: #8197ff;
     --papel: #0f1113;
     --fundo: #181b1f;
     --tinta: #f1f3f5;
@@ -57,7 +69,14 @@ html, body { margin: 0; background: var(--papel); color: var(--texto); font: 16p
 }
 .portfolio { color: var(--apoio); text-decoration: none; }
 .portfolio:hover { color: var(--tinta); }
-.marca { margin-right: auto; color: var(--tinta); font-size: 1.05rem; }
+.identidade { margin-right: auto; display: grid; justify-items: start; line-height: 1.2; }
+.marca { color: var(--tinta); font-size: 1.05rem; }
+.sig-mark { font-family: "Instrument Serif", Georgia, "Times New Roman", serif; font-weight: 400; letter-spacing: -0.01em; white-space: nowrap; }
+.sig-mark i { font-style: italic; margin-right: 0.02em; }
+.sig-mark sup { color: var(--selo); font-size: 0.45em; line-height: 1; margin-left: 1px; vertical-align: top; position: relative; top: 0.15em; }
+.assinatura { color: var(--apoio); font-size: 0.78rem; text-decoration: none; }
+.assinatura .sig-mark { color: var(--tinta); font-size: 1.08rem; }
+.assinatura:hover .sig-mark, .selo:hover .sig-mark { color: var(--selo); }
 .lang { display: flex; gap: 10px; }
 .lang button {
   border: 0; background: none; color: var(--apoio); font: inherit; cursor: pointer; padding: 8px 6px; min-width: 36px; min-height: 36px;
@@ -65,7 +84,7 @@ html, body { margin: 0; background: var(--papel); color: var(--texto); font: 16p
 .lang button[aria-current="true"] { color: var(--tinta); box-shadow: inset 0 -2px 0 var(--azul); }
 main { padding: 24px max(20px, 4vw) 48px; max-width: 1100px; }
 /* Os textos entram pelo script: o conteúdo só aparece quando já estão no lugar, para nada pular. */
-main.esperando { visibility: hidden; animation: mostrar 0s 2s forwards; }
+main.esperando, main.esperando ~ .rodape { visibility: hidden; animation: mostrar 0s 2s forwards; }
 @keyframes mostrar { to { visibility: visible; } }
 .aviso { background: var(--aviso); padding: 12px 14px; border-radius: 8px; }
 .lede { color: var(--apoio); font-size: 1.08rem; max-width: 62ch; }
@@ -116,7 +135,15 @@ main.esperando { visibility: hidden; animation: mostrar 0s 2s forwards; }
 .forma label { display: grid; gap: 6px; }
 .forma button, .forma select, .forma input { font: inherit; }
 .forma button { background: var(--tinta); color: var(--papel); border: 0; padding: 8px 14px; border-radius: 8px; cursor: pointer; }
-footer { padding: 16px max(20px, 4vw) 32px; color: var(--apoio); border-top: 1px solid var(--linha); }
+.rodape {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 22px;
+  padding: 20px max(20px, 4vw) 32px; color: var(--apoio); border-top: 1px solid var(--linha); font-size: 0.88rem;
+}
+.selo { color: var(--tinta); font-size: 1.6rem; line-height: 1; text-decoration: none; }
+.copyright { margin: 0; flex: 1 1 30ch; }
+.rodape-links { display: flex; gap: 18px; }
+.rodape-links a { color: var(--texto); text-decoration: none; }
+.rodape-links a:hover { color: var(--tinta); text-decoration: underline; }
 @media (max-width: 760px) {
   .grade { grid-template-columns: 1fr; }
   .lista { max-height: 240px; }
