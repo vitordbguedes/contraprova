@@ -19,9 +19,18 @@
       <button type="button" data-lang="es">ES</button>
     </div>
   </header>
-  <main id="conteudo">
-    <p class="aviso" data-t="aviso"></p>
+  <main id="conteudo" class="esperando">
     <p class="lede" data-t="lede"></p>
+    <figure class="maquete" id="maquete">
+      <div class="maquete-palco"><canvas role="img"></canvas></div>
+      <figcaption>
+        <div class="maquete-paradas" role="group"></div>
+        <p class="maquete-parada"></p>
+        <p class="maquete-legenda"></p>
+      </figcaption>
+    </figure>
+    <script type="application/json" id="maquete-dados"></script>
+    <p class="aviso" data-t="aviso"></p>
     <div class="abas" role="tablist">
       <button type="button" role="tab" id="aba-historia" aria-selected="true" data-aba="historia" data-t="abaHistoria"></button>
       <button type="button" role="tab" id="aba-plantar" aria-selected="false" data-aba="plantar" data-t="abaPlantar"></button>
