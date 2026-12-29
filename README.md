@@ -1,48 +1,80 @@
 # Contraprova
 
-Quando um indicador do negócio sai da faixa, a Contraprova procura onde mudou, testa a explicação e abre a ação. O motor é JavaScript. Os fluxos n8n só empacotam o mesmo código.
+[English](README.en.md)
 
-[Abrir o site](https://vitordbguedes.github.io/contraprova/)
+Quando um indicador do negócio sai da faixa, a Contraprova acha onde e por que ele mudou, tenta derrubar a própria explicação e só então pede uma decisão a uma pessoa. São sete fluxos no n8n, com um motor próprio em JavaScript e uma IA local que escreve o laudo.
 
-## O que o site mostra
+[Ver o site](https://vitordbguedes.github.io/vitor-guedes-portfolio/p/contraprova/)
 
-O site roda o motor no navegador, em português, inglês e espanhol. Os botões PT, EN e ES ficam no topo. O idioma também entra por `?lang=` e pelo `localStorage` `vg-lang`, o mesmo do portfólio.
+## Problema
 
-A base compacta em `dados/` vem dos CSVs públicos da Olist. Não é o painel de uma empresa em operação. A primeira aba refaz as 59 semanas dessa base, sem olhar o futuro. A segunda planta um problema conhecido numa semana que estava na faixa e mostra o laudo.
+Alarme de indicador diz que algo mudou. Quem recebe costuma olhar o maior grupo, culpar o suspeito de sempre e cobrar a área errada. Medi isso em 59 semanas de pedidos reais da Olist: nos 48 laudos em que dava para comparar, a leitura apressada acertaria lugar e causa em 4.
 
-O texto do laudo no site é o do motor, sem IA. Nos fluxos, a IA só escreve depois das evidências, e cada número é conferido.
+## O que faz
+
+Em agosto de 2018, as entregas fora do prazo foram a 9,4%. O esperado era 1,8%. A leitura apressada diria "São Paulo, transporte". O laudo mostrou outra coisa: o prazo prometido tinha caído de 17,8 para 11,6 dias, e isso responde por 81% da mudança. O transporte responde por 2%. A ação sugerida foi voltar o prazo de SP e PR para 16 dias. Refeitas com esse prazo, as mesmas 1.070 entregas teriam 2,9% de atraso, e não 14,0%. É simulação: ninguém aplicou.
 
 ## Como decide
 
-1. Seis cartas de controle leem a semana: pedidos, receita, aprovação depois de 24 horas, tempo até a entrega, atraso e notas 1 e 2.
-2. Se a semana saiu da faixa, o motor procura o recorte, decompõe a mudança e passa oito contraprovas.
-3. A ação sai da causa, com o número calculado nos pedidos do caso.
-4. Semanas seguintes medem se o indicador voltou.
+1. **Lê** seis indicadores por semana, cada um contra a própria faixa.
+2. **Localiza** o grupo que saiu do próprio normal, descontando o tamanho dele.
+3. **Decompõe** a mudança entre os fatores possíveis.
+4. **Tenta derrubar** a explicação com oito contraprovas: registro, acaso, calendário, tamanho, sem o grupo, resto, régua e repetição.
+5. **Escreve** o laudo com IA. Cada número é conferido com o sentido que tem na evidência.
+6. **Espera** uma pessoa aprovar, ajustar ou recusar.
+7. **Volta** nas semanas seguintes para ver se resolveu.
 
-`avaliacao/historia.js` refaz a história. `avaliacao/plantados.js` planta problemas com gabarito e compara com três métodos rivais.
+Detalhes em [docs/arquitetura.md](docs/arquitetura.md) e em [docs/decisoes](docs/decisoes).
+
+## Evidência
+
+Plantei 1.650 problemas conhecidos em semanas normais e comparei com o gabarito.
+
+| Medida | Resultado |
+|---|---|
+| Problemas vistos | 65% |
+| Causa certa, quando deu parecer | 98% |
+| Lugar certo, quando deu parecer | 88% |
+| Lugar certo por maior contribuição, maior variação e Adtributor | 72% cada |
+| Problema do país todo sem culpado falso | 97% |
+
+A comparação de lugar conta só os casos com parecer para a Contraprova e todos os casos vistos para os outros, que sempre apontam alguém. Em transporte mais lento e em preço errado, a maior contribuição ainda localiza melhor (78% contra 63%, e 96% contra 64%).
+
+@@N8N@@
+
+Os resultados completos estão em [avaliacao/resultados](avaliacao/resultados).
 
 ## Como rodar
 
 Precisa do Node 20 ou mais novo.
 
 ```sh
-npm install
-npm test
-npm run lint
-npm run tipos
-npm run build
-npm run historia
-npm run plantados
+npm ci
+npm run check        # lint, tipos, testes, fluxos em dia e site
+npm run historia     # refaz as 59 semanas
+npm run plantados    # planta problemas e compara os métodos
+npx --yes serve dist # abre o site
 ```
 
-`npm run build` escreve o site em `dist/`. Para ver no navegador: `npx --yes serve dist`.
+Para os fluxos: um Postgres, um n8n e, se quiser a escrita por IA, qualquer endereço que fale o formato da OpenAI.
 
-Os fluxos n8n estão em `fluxos/`. `npm run fluxos` remonta os JSON a partir do motor.
+1. `DATABASE_URL=postgres://... ferramentas/carregar.sh` baixa os dados publicados, confere e carrega.
+2. Importe os arquivos de `fluxos/` no n8n e aponte a credencial do Postgres.
+3. Ajuste endereço da IA, canal e semana na tabela `contraprova.ajustes`.
 
-A carga no Postgres está em `ferramentas/carregar.sh` e nos arquivos `sql/`.
+`npm run fluxos` remonta os JSON quando o motor muda.
+
+## Limites
+
+- Causa aqui é o fator que explica a conta. O motor diz que o prazo encurtou, não quem encurtou.
+- Problema fraco some na variação da semana: 35% dos plantados não foram vistos.
+- A base vai de 2016 a 2018 e tem um ano só de histórico útil para datas que se repetem.
+- Nenhuma ação foi aplicada na Olist, e o projeto não tem vínculo com a empresa.
 
 ## Autoria
 
-Projeto de Vitor Guedes. O motor, a avaliação e o site são dele. Licença MIT.
+Projeto de Vitor Guedes. Construído com agentes de IA; a regra de negócio, a decisão de produto e a validação são minhas.
 
-A assinatura do site usa a fonte Instrument Serif, sob a SIL Open Font License 1.1 (`site/fontes/OFL.txt`).
+Dados: Brazilian E-Commerce Public Dataset by Olist, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), sem fim comercial. Fontes e bibliotecas em [licencas](licencas).
+
+© 2026 Vitor Guedes. Todos os direitos reservados. Condições em [LICENSE](LICENSE).

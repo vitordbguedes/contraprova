@@ -19,7 +19,7 @@ describe('site', () => {
       assert.equal(trio.length, 3, k);
       trio.forEach((t, i) => {
         assert.ok(t.trim(), `${k} vazio`);
-        const pronto = preencher(t, { ...valores(dados, /** @type {const} */ (['pt', 'en', 'es'])[i]), x: 'x', y: 'y' });
+        const pronto = preencher(t, { ...valores(dados, /** @type {const} */ (['pt', 'en', 'es'])[i]), ...Object.fromEntries([...'xyviu'].map((k) => [k, 'x'])) });
         assert.doesNotMatch(pronto, /\{\w+\}|NaN|undefined|null/, `${k}: ${pronto}`);
         assert.doesNotMatch(t, /[—→✦]/, k);
       });

@@ -1,7 +1,8 @@
-name: pages
+name: conferir
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,10 +23,13 @@ jobs:
       - run: npm ci
       - run: npm run check
       - uses: actions/upload-pages-artifact@v3
+        if: ${{ !github.event.repository.private }}
         with:
           path: dist
   deploy:
     needs: build
+    # o Pages só publica com o repositório aberto
+    if: ${{ !github.event.repository.private && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
