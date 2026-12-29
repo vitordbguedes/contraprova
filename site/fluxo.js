@@ -20,7 +20,7 @@ function medidas(f, largura = 0) {
   const x = largura ? Math.max(ESCALA.apertada, Math.min(ESCALA.x, (largura - 2 * ESCALA.esq - ESCALA.lado) / vao)) : ESCALA.x;
   const minY = Math.min(...f.nos.map((n) => n.y));
   const em = new Map(f.nos.map((n) => [n.nome, { x: (n.x - minX) * x + ESCALA.esq, y: (n.y - minY) * ESCALA.y + ESCALA.topo }]));
-  const w = Math.max(...[...em.values()].map((p) => p.x)) + ESCALA.lado + ESCALA.esq, h = Math.max(...[...em.values()].map((p) => p.y)) + ESCALA.lado + 58;
+  const w = Math.max(...[...em.values()].map((p) => p.x)) + ESCALA.lado + ESCALA.esq, h = Math.max(...[...em.values()].map((p) => p.y)) + ESCALA.lado + 72;
   return { em, w, h, nome: Math.min(118, 230 * x - 5) };
 }
 

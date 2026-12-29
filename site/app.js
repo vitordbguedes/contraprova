@@ -200,6 +200,7 @@ function escolherCamada(k) {
   $('#baixar').setAttribute('href', `fluxos/${f.arquivo}`);
   fluxo.desenhar(f);
   $('#rodar').hidden = !fluxo.temExecucao();
+  $('#flu-tempo').textContent = fluxo.temExecucao() ? t('fluTempo', { x: dia(D.n8n.semanaDosNos[f.arquivo] ?? D.n8n.semanaDosNos.padrao, lang) }) : '';
 }
 $('#pilha').addEventListener('click', (e) => { const x = e.target instanceof Element ? e.target.closest('[data-k]') : null; if (x) escolherCamada(Number(x.getAttribute('data-k'))); });
 $('#pilha').addEventListener('pointerover', (e) => { const k = e.target instanceof Element ? e.target.closest('[data-k]')?.getAttribute('data-k') : null; document.querySelectorAll('.camada').forEach((x) => x.classList.toggle('perto', x.getAttribute('data-k') === k)); });

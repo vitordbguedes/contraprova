@@ -210,7 +210,7 @@ textarea { width: 100%; background: #0c0e13; border: 1px solid var(--linha2); bo
 .provas-medidas dd { font: 600 clamp(38px, 4vw, 56px)/1 var(--display); letter-spacing: -.03em; margin-bottom: 12px; }
 .provas-medidas div:first-child dd { font-size: clamp(72px, 9.4vw, 140px); letter-spacing: -.05em; }
 .provas-medidas dt { color: var(--apoio); font-size: 16px; line-height: 1.45; max-width: 32ch; }
-.graficos { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 14px; }
+.graficos { display: grid; align-items: start; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 14px; }
 .graficos figure { background: var(--placa); border-radius: 22px; padding: 28px 26px; }
 .graficos figcaption { margin-bottom: 20px; }
 .graficos .menor { margin-top: 18px; }

@@ -69,7 +69,7 @@ export const COPIA = {
 
   fluT: ['Sete fluxos, um em cima do outro', 'Seven workflows, one on top of the other', 'Siete flujos, uno sobre otro'],
   flu: ['O desenho abaixo é lido dos arquivos que o n8n importa. O código que roda em cada nó é o mesmo dos testes e deste site. Escolha uma camada e abra um nó para ver a regra.', 'The drawing below is read from the files n8n imports. The code that runs in each node is the same one used by the tests and by this site. Pick a layer and open a node to see the rule.', 'El dibujo se lee de los archivos que n8n importa. El código que corre en cada nodo es el mismo de las pruebas y de este sitio. Elija una capa y abra un nodo para ver la regla.'],
-  fluTempo: ['Tempo medido na semana de 13/08/2018, no n8n {n8n}', 'Time measured on the week of 13 Aug 2018, on n8n {n8n}', 'Tiempo medido en la semana del 13/08/2018, en n8n {n8n}'],
+  fluTempo: ['Tempo medido na semana de {x}, no n8n {n8n}', 'Time measured on the week of {x}, on n8n {n8n}', 'Tiempo medido en la semana del {x}, en n8n {n8n}'],
   semLugar: ['país todo', 'nationwide', 'todo el país'],
   rodar: ['Ver a execução', 'Play the run', 'Ver la ejecución'], noAbrir: ['Abra um nó para ver o que ele faz.', 'Open a node to see what it does.', 'Abra un nodo para ver qué hace.'],
   baixar: ['Baixar este fluxo', 'Download this workflow', 'Descargar este flujo'], camadas: ['Fluxos', 'Workflows', 'Flujos'], semCodigo: ['Nó próprio do n8n, sem código.', 'Native n8n node, no code.', 'Nodo propio de n8n, sin código.'],

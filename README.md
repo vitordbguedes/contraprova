@@ -40,7 +40,7 @@ Plantei 1.650 problemas conhecidos em semanas normais e comparei com o gabarito.
 
 A comparação de lugar conta só os casos com parecer para a Contraprova e todos os casos vistos para os outros, que sempre apontam alguém. Em transporte mais lento e em preço errado, a maior contribuição ainda localiza melhor (78% contra 63%, e 96% contra 64%).
 
-@@N8N@@
+No n8n 2.49.9, com a IA rodando em processador comum, as 59 semanas foram refeitas sem falha e com os mesmos 22 casos e 58 laudos do motor. Uma semana com caso leva 53 s na mediana, quase tudo na escrita. Dos 41 textos da IA, 34 passaram na primeira conferência e 7 na segunda. Dos 81 comentários de clientes que a IA leu como problema de entrega, o banco confirmou 68.
 
 Os resultados completos estão em [avaliacao/resultados](avaliacao/resultados).
 

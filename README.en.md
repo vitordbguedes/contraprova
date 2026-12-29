@@ -40,7 +40,7 @@ I planted 1,650 known problems in normal weeks and compared the output with the 
 
 The place comparison counts only cases with a verdict for Contraprova, and every case seen for the others, which always point at someone. For slower transport and wrong prices, top contribution still locates better (78% against 63%, and 96% against 64%).
 
-@@N8N@@
+On n8n 2.49.9, with the AI on an ordinary processor, the 59 weeks were replayed with no failures and the same 22 cases and 58 reports as the engine. A week with a case takes a median of 53 s, nearly all of it writing. Of 41 AI texts, 34 passed the first check and 7 the second. Of 81 customer comments the AI read as a delivery problem, the database confirmed 68.
 
 Full results in [avaliacao/resultados](avaliacao/resultados).
 
