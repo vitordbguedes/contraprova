@@ -108,6 +108,15 @@ const fragmento = /* glsl */`
     gl_FragColor = vec4(final, alfa);
   }`;
 
+/** Em tela larga o texto fica à esquerda: quanto a câmera se afasta e quanto a cena anda para a direita em cada momento. */
+const AO_LADO_DO_TEXTO = /** @type {Record<Momento, [number, number]>} */ ({
+  campo: [1, 0.34], vigia: [1.42, 0.52], onde: [1.22, 0.42], porque: [1.34, 0.44], provas: [1.34, 0.5], acao: [1.2, 0.44], ficou: [1.24, 0.52], retorno: [1.4, 0.54],
+});
+/** O mesmo em tela em pé, onde o texto fica embaixo. */
+const ACIMA_DO_TEXTO = /** @type {Record<Momento, [number, number]>} */ ({
+  campo: [1, 0], vigia: [1.45, 0.1], onde: [1.4, 0.5], porque: [1.55, 0.12], provas: [1.5, 0.06], acao: [1.5, 0.3], ficou: [1.55, 0.3], retorno: [1.5, 0.1],
+});
+
 /** @param {{ tela: HTMLCanvasElement, dados: import('./palco.js').DadosDaCena, parada?: boolean }} opcoes */
 export function criarCena({ tela, dados, parada = false }) {
   const lugares = arranjos(dados), S = dados.dias.length, U = dados.uf.length, N = S * U;
@@ -206,7 +215,7 @@ export function criarCena({ tela, dados, parada = false }) {
   const vLimite = vidro([0.6, 0.74, 1], 0.1), limite = placa(vLimite, [S * PASSO + 0.4, dados.regua.superior * RETORNO.escala, 2.4], [0, (dados.regua.superior * RETORNO.escala) / 2, 0]);
   cena.add(reflexo, chao, blocos, faixas, prazo, limite, faiscas);
 
-  let par = -1, avanco = 0, foco = -1, desvioX = 0, desvioY = 0, larg = 1, alt = 1, mexeX = 0, mexeY = 0, alvoX = 0, alvoY = 0;
+  let par = -1, avanco = 0, foco = -1, desvioX = 0, desvioY = 0, larg = 1, alt = 1, mexeX = 0, mexeY = 0, alvoX = 0, alvoY = 0, telaL = 1, telaA = 1;
   /** Troca o par de momentos entre os quais os blocos andam. @param {number} i */
   function carregar(i) {
     if (i === par) return;
@@ -239,7 +248,9 @@ export function criarCena({ tela, dados, parada = false }) {
     mexeX += (alvoX - mexeX) * 0.05; mexeY += (alvoY - mexeY) * 0.05;
     // tela em pé: a câmera se afasta até a largura da cena caber
     const recuo = Math.max(1, 1.55 / (larg / alt) * 0.86);
-    tmp.copy(de).sub(para).multiplyScalar(recuo > 1 ? 1 + (recuo - 1) * 0.62 : 1);
+    const quadro = desvioX > 0 ? AO_LADO_DO_TEXTO : ACIMA_DO_TEXTO, [longeA, ladoA] = quadro[MOMENTOS[i]], [longeB, ladoB] = quadro[MOMENTOS[Math.min(i + 1, MOMENTOS.length - 1)]];
+    camera.setViewOffset(telaL, telaA, (-(ladoA + (ladoB - ladoA) * s) / 2) * telaL, (-desvioY / 2) * telaA, telaL, telaA);
+    tmp.copy(de).sub(para).multiplyScalar((recuo > 1 ? 1 + (recuo - 1) * 0.62 : 1) * (longeA + (longeB - longeA) * s));
     const giro = mexeX * 0.09 + (parada ? 0 : Math.sin(tempo * 0.16) * 0.035);
     camera.position.set(tmp.x * Math.cos(giro) - tmp.z * Math.sin(giro), tmp.y + mexeY * 0.8, tmp.x * Math.sin(giro) + tmp.z * Math.cos(giro)).add(para);
     camera.lookAt(para);
@@ -262,14 +273,12 @@ export function criarCena({ tela, dados, parada = false }) {
     focar(semana) { foco = semana; },
     /** @param {number} x @param {number} y de -1 a 1 */
     olhar(x, y) { alvoX = x; alvoY = y; },
-    /** @param {number} w @param {number} h @param {number} dpr @param {number} dx quanto a cena anda para a direita, em partes da largura @param {number} dy para baixo, em partes da altura */
+    /** @param {number} w @param {number} h @param {number} dpr @param {number} dx parte da largura que o texto ocupa à esquerda; 0 em tela em pé @param {number} dy para baixo, em partes da altura */
     medir(w, h, dpr, dx = 0, dy = 0) {
-      larg = w * (1 - Math.abs(dx)); alt = h * (1 - Math.abs(dy)); desvioX = dx; desvioY = dy;
+      larg = w * (1 - Math.abs(dx)); alt = h * (1 - Math.abs(dy)); desvioX = dx; desvioY = dy; telaL = w; telaA = h;
       gl.setPixelRatio(dpr);
       gl.setSize(w, h, false);
       camera.aspect = w / h;
-      camera.setViewOffset(w, h, (-desvioX / 2) * w, (-desvioY / 2) * h, w, h);
-      camera.updateProjectionMatrix();
       /** @type {ShaderMaterial} */ (faiscas.material).uniforms.uAltura.value = h * dpr * 0.9;
     },
     /** Rótulos do momento mais próximo, em pixels. */

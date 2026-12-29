@@ -12,14 +12,16 @@ const SINAL = /** @type {Record<string, string>} */ ({
   executeWorkflow: 'M4 5h9v6H4zM11 14h9v6h-9zM8 11v6h3', executeWorkflowTrigger: 'M4 12h13M12 7l5 5-5 5M20 5v14', webhook: 'M4 12h13M12 7l5 5-5 5M20 5v14',
   scheduleTrigger: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l4 2', wait: 'M9 5v14M15 5v14', merge: 'M4 6h4c4 0 3 6 7 6h5M4 18h4c4 0 3-6 7-6', splitInBatches: 'M4 12a8 8 0 0 1 14-5M20 12a8 8 0 0 1-14 5M18 3v4h-4M6 21v-4h4', errorTrigger: 'M12 4l9 16H3zM12 10v5M12 17.5v.5',
 });
-const ESCALA = { x: 0.56, y: 0.6, lado: 46, topo: 22, esq: 40 };
+const ESCALA = { x: 0.56, apertada: 0.332, y: 0.6, lado: 46, topo: 26, esq: 42 };
 
-/** @param {Fluxo} f */
-function medidas(f) {
-  const minX = Math.min(...f.nos.map((n) => n.x)), minY = Math.min(...f.nos.map((n) => n.y));
-  const em = new Map(f.nos.map((n) => [n.nome, { x: (n.x - minX) * ESCALA.x + ESCALA.esq, y: (n.y - minY) * ESCALA.y + ESCALA.topo }]));
+/** Aperta a distância entre os nós para o fluxo caber na largura, até o limite em que o nome ainda se lê. @param {Fluxo} f @param {number} [largura] */
+function medidas(f, largura = 0) {
+  const xs = f.nos.map((n) => n.x), minX = Math.min(...xs), vao = Math.max(1, Math.max(...xs) - minX);
+  const x = largura ? Math.max(ESCALA.apertada, Math.min(ESCALA.x, (largura - 2 * ESCALA.esq - ESCALA.lado) / vao)) : ESCALA.x;
+  const minY = Math.min(...f.nos.map((n) => n.y));
+  const em = new Map(f.nos.map((n) => [n.nome, { x: (n.x - minX) * x + ESCALA.esq, y: (n.y - minY) * ESCALA.y + ESCALA.topo }]));
   const w = Math.max(...[...em.values()].map((p) => p.x)) + ESCALA.lado + ESCALA.esq, h = Math.max(...[...em.values()].map((p) => p.y)) + ESCALA.lado + 58;
-  return { em, w, h };
+  return { em, w, h, nome: Math.min(118, 230 * x - 5) };
 }
 
 /** @param {{ x: number, y: number }} a @param {{ x: number, y: number }} b */
@@ -49,9 +51,10 @@ export function criarFluxo({ tela, aberto, fluxos, tempos, t, idioma }) {
   /** @param {Fluxo} f */
   function desenhar(f = atual) {
     atual = f; clearTimeout(relogio);
-    if (!f.nos.some((n) => n.nome === escolhido)) escolhido = '';
-    const { em, w, h } = medidas(f), medido = new Map((tempos[f.arquivo] ?? []).map((x) => [x.no, x]));
-    tela.innerHTML = `<div class="desenho" style="width:${w}px;height:${h}px">${svg(f.liga.map(([a, b]) => `<path data-de="${protege(a)}" data-para="${protege(b)}" d="${curva(/** @type {any} */ (em.get(a)), /** @type {any} */ (em.get(b)))}"/>`).join(''), `width="${w}" height="${h}" aria-hidden="true"`)}${f.nos.map((n) => {
+    // abre já no primeiro nó que tem regra, para a pessoa ver o que há dentro
+    if (!f.nos.some((n) => n.nome === escolhido)) escolhido = (f.nos.find((n) => n.dentro && n.tipo === 'code') ?? f.nos.find((n) => n.dentro))?.nome ?? '';
+    const { em, w, h, nome } = medidas(f, tela.clientWidth), medido = new Map((tempos[f.arquivo] ?? []).map((x) => [x.no, x]));
+    tela.innerHTML = `<div class="desenho" style="width:${w}px;height:${h}px;--nome:${nome}px">${svg(f.liga.map(([a, b]) => `<path data-de="${protege(a)}" data-para="${protege(b)}" d="${curva(/** @type {any} */ (em.get(a)), /** @type {any} */ (em.get(b)))}"/>`).join(''), `width="${w}" height="${h}" aria-hidden="true"`)}${f.nos.map((n) => {
       const p = /** @type {any} */ (em.get(n.nome)), m = medido.get(n.nome);
       return `<button type="button" class="no" data-no="${protege(n.nome)}" aria-pressed="${n.nome === escolhido}" style="left:${p.x}px;top:${p.y}px"><i>${svg(`<path d="${SINAL[n.tipo] ?? SINAL.code}"/>`, 'viewBox="0 0 24 24" aria-hidden="true"')}</i><span>${protege(n.nome)}</span>${m ? `<small>${tempo(m.ms)}</small>` : ''}</button>`;
     }).join('')}</div>`;

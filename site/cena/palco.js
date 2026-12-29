@@ -111,12 +111,12 @@ export function ancoras(d) {
   const S = d.dias.length, x = /** @param {number} s */ (s) => (s - (S - 1) / 2) * PASSO, hoje = d.estratos[S - 1];
   return {
     campo: [],
-    vigia: d.metricas.map((m, k) => ({ id: m, em: [x(0) - 0.4, CARTA.y(k), CARTA.z(k)], lado: 'esq' })),
+    vigia: d.metricas.map((m, k) => ({ id: m, em: [x(0) - 0.2, CARTA.y(k) + 3 * CARTA.escala, CARTA.z(k)], lado: 'sobre' })),
     onde: [0, 4, 1, 6].map((u) => ({ id: d.uf[u], em: [ONDE.x(u), hoje[u] * ONDE.escala + 0.25, ONDE.frente], lado: 'cima' })),
     porque: d.fatores.map((f, j) => ({ id: f.nome, em: [TORRE.x(j), Math.ceil((d.fatores[j].parte * 1593) / 64) * 0.3 + 0.3, 0], lado: 'cima' })),
     provas: d.provas.map(([id], p) => ({ id, em: [PAREDE.x(p), 4.35, 0], lado: 'cima' })),
     acao: [{ id: 'agora', em: [ENTREGA.x(d.prazo.agora + 0.5), 4.7, 0], lado: 'cima' }],
     ficou: [{ id: 'sugerido', em: [ENTREGA.x(d.prazo.sugerido + 0.5), 4.7, 0], lado: 'cima' }],
-    retorno: [{ id: 'limite', em: [x(0) - 0.4, d.regua.superior * RETORNO.escala, 0], lado: 'esq' }],
+    retorno: [{ id: 'limite', em: [x(0) - 0.4, d.regua.superior * RETORNO.escala, 0], lado: 'sobre' }],
   };
 }

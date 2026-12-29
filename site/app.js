@@ -27,7 +27,7 @@ const t = (k, mais) => preencher(COPIA[k][k3()], mais ? { ...numeros, ...mais } 
 const n3 = (nomes) => nomes[k3()];
 /** @param {string} x */
 const limpo = (x) => x.replace(/[&<>"]/g, (c) => /** @type {Record<string, string>} */ ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const barra = /** @param {number | null} v @param {string} [classe] */ (v, classe = '') => (v === null ? '<span class="sem">·</span>' : `<span class="valor"><i class="${classe}" style="--v:${v}"></i><b>${pct(v, lang)}</b></span>`);
+const barra = /** @param {number | null} v @param {string} [classe] */ (v, classe = '') => (v === null ? `<span class="sem">${t('semLugar')}</span>` : `<span class="valor"><i class="${classe}" style="--v:${v}"></i><b>${pct(v, lang)}</b></span>`);
 
 function aplicarTextos() {
   numeros = valores(D, lang);

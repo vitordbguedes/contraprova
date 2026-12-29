@@ -53,7 +53,7 @@ button { cursor: pointer; }
 .rotulos { position: absolute; inset: 0; z-index: 2; pointer-events: none; font-size: 14px; }
 .rotulos span { position: absolute; left: 0; top: 0; white-space: nowrap; color: var(--texto); text-shadow: 0 0 10px #000, 0 0 4px #000; }
 .rotulos span.cima { translate: -50% -100%; }
-.rotulos span.esq { translate: -100% -50%; }
+.rotulos span.sobre { translate: 0 -125%; }
 .rotulos b { font-family: var(--display); font-size: 19px; font-weight: 600; }
 .abertura { position: relative; z-index: 3; margin-top: -100vh; margin-top: -100svh; min-height: 100vh; min-height: 100svh; padding: calc(var(--topo) + 3vh) var(--lado) 26px; display: flex; flex-direction: column; justify-content: space-between; gap: 26px; max-width: calc(var(--largo) + 2 * var(--lado)); margin-inline: auto; }
 .abertura-texto { max-width: 600px; }
@@ -99,7 +99,7 @@ summary::after { content: ""; width: 7px; height: 7px; margin: 0 6px 3px; border
 details[open] > summary::after { transform: rotate(225deg); }
 summary:hover { color: var(--ambar); }
 details ol, details ul { padding: 10px 0 0 1.2em; color: var(--apoio); display: grid; gap: 7px; font-size: 15px; }
-.provas { list-style: none; padding-left: 0; }
+.laudo .provas { list-style: none; padding-left: 0; }
 .provas li { display: grid; grid-template-columns: 108px 1fr; }
 .provas span { color: var(--texto); }
 .provas .derrubou { color: var(--ambar); }
@@ -145,7 +145,7 @@ table { border-collapse: collapse; width: 100%; }
 /* fluxos */
 .oficina { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 14px; }
 .pilha { background: var(--placa); border-radius: 22px; padding: 18px 18px 20px; overflow: hidden; display: flex; flex-direction: column; gap: 8px; }
-.iso { height: 300px; position: relative; transform-style: preserve-3d; transform: translate(4px, 92px) rotateX(58deg) rotateZ(-40deg) scale(.96); }
+.iso { height: 330px; position: relative; transform-style: preserve-3d; transform: translate(24px, 118px) rotateX(58deg) rotateZ(-40deg) scale(.88); }
 .camada { position: absolute; left: 34px; top: 10px; width: 226px; height: 150px; padding: 10px; border: 1px solid #4a5168; background: linear-gradient(130deg, rgb(52 60 86 / .72), rgb(20 23 33 / .82)); transform: translateZ(calc(var(--k) * 34px)); transition: transform .45s cubic-bezier(.2, .8, .2, 1), background .3s, border-color .3s; cursor: pointer; }
 .camada svg { width: 100%; height: 100%; }
 .camada path { fill: none; stroke: #8d97b8; stroke-width: 5; }
@@ -172,7 +172,7 @@ table { border-collapse: collapse; width: 100%; }
 .no { position: absolute; width: 46px; padding: 0; border: 0; background: none; }
 .no i { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 11px; background: #1d212c; border: 1px solid #4b5268; transition: border-color .2s, background .2s, box-shadow .3s; }
 .no svg { width: 24px; fill: none; stroke: #c9cfe0; stroke-width: 1.6; }
-.no span { position: absolute; top: 51px; left: 50%; translate: -50% 0; width: 114px; font-size: 12.5px; line-height: 1.22; color: #cfd2dc; }
+.no span { position: absolute; top: 51px; left: 50%; translate: -50% 0; width: var(--nome); font-size: 12.5px; line-height: 1.2; color: #cfd2dc; }
 .no small { position: absolute; left: 50%; top: -17px; translate: -50% 0; font-size: 12px; color: var(--quieto); white-space: nowrap; }
 .no:hover i, .no[aria-pressed="true"] i { border-color: var(--ambar); background: #2c2213; }
 .no.feito i { border-color: var(--brasa); }
@@ -284,7 +284,7 @@ fieldset { border: 0; padding: 0; margin: 0; }
   .regua .fila { display: none; }
   .regua i, .regua button { translate: 0; }
   .laudo { max-height: none; min-height: 0; }
-  .passo { min-height: 128vh; align-items: flex-end; padding-bottom: 12vh; }
+  .passo { min-height: 128vh; align-items: flex-end; padding-bottom: 19vh; }
   .passo-texto { width: 100%; }
   .cabeca, .medidas, .areas, .dupla, .ficha dl { grid-template-columns: minmax(0, 1fr); }
   .medida { min-height: 0; }
@@ -293,7 +293,7 @@ fieldset { border: 0; padding: 0; margin: 0; }
   .provas-medidas { grid-template-columns: 1fr 1fr; }
   .provas-medidas div:first-child { grid-column: 1 / -1; }
   .bancada-topo { flex-direction: column; }
-  .achado { grid-template-columns: minmax(0, 1fr); }
+  .achado { grid-template-columns: minmax(0, 1fr); min-height: 200px; }
 }
 @media (max-width: 560px) {
   .barra { gap: 6px 12px; padding-left: 12px; font-size: 14px; }
