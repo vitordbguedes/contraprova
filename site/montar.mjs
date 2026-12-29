@@ -50,6 +50,7 @@ buildSync({
 });
 buildSync({ entryPoints: [fileURLToPath(new URL('site/estilo.css', raiz))], outfile: fileURLToPath(new URL('estilo.css', dist)), minify: true, external: ['*.woff2'], bundle: true });
 for (const f of ['funnel-display.woff2', 'funnel-sans.woff2', 'OFL.txt']) cpSync(new URL(`site/fontes/${f}`, raiz), new URL(`fontes/${f}`, dist));
+cpSync(new URL('site/compartilhar.jpg', raiz), new URL('compartilhar.jpg', dist));
 cpSync(new URL('site/selo/icone.svg', raiz), new URL('icone.svg', dist));
 for (const f of ['dicionario.json', 'pedidos.bin.gz']) cpSync(new URL(`dados/${f}`, raiz), new URL(`dados/${f}`, dist));
 // exemplos: um funil simulado com problema plantado e as entregas reais de 30 semanas, somadas por dia e estado

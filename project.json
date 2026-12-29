@@ -4,15 +4,15 @@
   "estado": "protótipo que roda de ponta a ponta",
   "periodo": "dezembro de 2026",
   "frase": {
-    "pt": "Quando um indicador muda, o fluxo no n8n acha onde e por quê, tenta derrubar a própria explicação e só então pede uma decisão.",
-    "en": "When a metric moves, the n8n workflow finds where and why, tries to break its own explanation, and only then asks for a decision.",
-    "es": "Cuando un indicador cambia, el flujo en n8n encuentra dónde y por qué, intenta refutar su propia explicación y solo entonces pide una decisión.",
-    "it": "Quando un indicatore cambia, il flusso n8n trova dove e perché, prova a smentire la propria spiegazione e solo allora chiede una decisione.",
-    "fr": "Quand un indicateur change, le flux n8n trouve où et pourquoi, tente de réfuter sa propre explication et ne demande une décision qu’ensuite."
+    "pt": "Leve a sua planilha: o motor acha onde e por que o indicador mudou e tenta derrubar a própria explicação. No n8n, só então pede uma decisão.",
+    "en": "Bring your spreadsheet: the engine finds where and why the metric changed and tries to break its own explanation. In n8n, only then does it ask for a decision.",
+    "es": "Traiga su planilla: el motor encuentra dónde y por qué cambió el indicador e intenta refutar su propia explicación. En n8n, solo entonces pide una decisión.",
+    "it": "Porta il tuo foglio di calcolo: il motore trova dove e perché l’indicatore è cambiato e prova a smentire la propria spiegazione. In n8n, solo allora chiede una decisione.",
+    "fr": "Apportez votre tableur : le moteur trouve où et pourquoi l’indicateur a changé et tente de réfuter sa propre explication. Dans n8n, il ne demande une décision qu’ensuite."
   },
   "site": "https://vitordbguedes.github.io/vitor-guedes-portfolio/p/contraprova/",
   "repo": "https://github.com/vitordbguedes/contraprova",
-  "repo_publico": false,
+  "repo_publico": true,
   "dados": "Reais e públicos: Brazilian E-Commerce Public Dataset by Olist (99.441 pedidos, 2016 a 2018), CC BY-NC-SA 4.0. Os problemas plantados são simulados.",
   "numeros": [
     {
