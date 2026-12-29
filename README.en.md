@@ -14,6 +14,12 @@ A metric alert says something moved. Whoever gets it tends to look at the bigges
 
 In August 2018, late deliveries reached 9.4%. The expected level was 1.8%. The hurried reading would be "São Paulo, transport". The report showed something else: the promised delivery time had dropped from 17.8 to 11.6 days, which accounts for 81% of the change. Transport accounts for 2%. The suggested action was to bring SP and PR back to 16 days. Replayed with that promise, the same 1,070 deliveries would be 2.9% late instead of 14.0%. This is a simulation: nobody applied it.
 
+## With your own data
+
+On the site, the "Bring your own spreadsheet" section runs the same engine on any table with a date and at least 9 weeks (or 9 months). It takes CSV, Excel and pasted text. The spreadsheet never leaves the browser.
+
+On 1,500 simulated funnels with a problem planted in the last week, the engine noticed 55%. When it gave a finding, it got the place right in 90% and the cause in 98%. On 500 funnels with no problem, it opened a case in 11 (2.2%). To repeat: `node avaliacao/livre.js 500`.
+
 ## How it decides
 
 1. **Reads** six metrics a week, each against its own range.

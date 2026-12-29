@@ -18,8 +18,12 @@ const N16 = NULO.Int16Array;
  * @typedef {{
  *   nome: NomeMetrica, tipo: 'soma'|'taxa'|'media', frente: 'vendas'|'pagamento'|'entrega'|'cliente',
  *   dia: string, melhor: 'sobe'|'desce', piso: number, recortes?: boolean,
- *   parcela: (b: import('./base.js').Base, i: number) => number
+ *   parcela: (b: import('./base.js').Base, i: number) => number,
+ *   peso?: (b: import('./base.js').Base, i: number) => number,
+ *   proporcional?: boolean, quadrado?: (b: import('./base.js').Base, i: number) => number
  * }} Metrica
+ *
+ * peso e quadrado existem para planilha já somada, em que uma linha vale por muitas.
  */
 
 /** @type {Record<NomeMetrica, Metrica>} */
@@ -89,14 +93,16 @@ export function serieSemanal(base, metrica, ate, conta = () => true) {
   const porSemana = linhasPorSemana(base, metrica);
   const serie = [];
   for (let s = 0; s <= ate; s++) {
-    let numerador = 0, quadrados = 0;
+    let numerador = 0, quadrados = 0, denominador = 0;
     const linhas = (porSemana.get(s) ?? []).filter(conta);
     for (const i of linhas) {
       const v = metrica.parcela(base, i);
       numerador += v;
-      quadrados += v * v;
+      quadrados += metrica.quadrado ? metrica.quadrado(base, i) : v * v;
+      denominador += metrica.peso ? metrica.peso(base, i) : 1;
     }
-    serie.push({ semana: s, numerador, denominador: linhas.length, quadrados });
+    if (metrica.proporcional && denominador) quadrados = (2 * numerador ** 2) / denominador;
+    serie.push({ semana: s, numerador, denominador, quadrados });
   }
   return serie;
 }

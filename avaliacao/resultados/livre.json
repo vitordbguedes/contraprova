@@ -1,0 +1,34 @@
+{
+ "porTipo": {
+  "sessoes": {
+   "n": 500,
+   "viu": 274,
+   "afirmou": 247,
+   "lugar": 222,
+   "causa": 234
+  },
+  "conversao": {
+   "n": 500,
+   "viu": 289,
+   "afirmou": 275,
+   "lugar": 244,
+   "causa": 275
+  },
+  "ticket": {
+   "n": 500,
+   "viu": 260,
+   "afirmou": 233,
+   "lugar": 213,
+   "causa": 233
+  },
+  "nada": {
+   "n": 500,
+   "viu": 0,
+   "afirmou": 0,
+   "lugar": 0,
+   "causa": 0
+  }
+ },
+ "alarmes": 11,
+ "semProblema": 500
+}

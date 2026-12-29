@@ -1,5 +1,13 @@
 # Mudanças
 
+## 2.1.0, 29 de dezembro de 2026
+
+- O site lê a planilha de quem visita: CSV, Excel ou texto colado, sem enviar nada para fora do navegador.
+- O motor aceita qualquer indicador (soma, divisão, média ou contagem) e quaisquer colunas de grupo.
+- Problema que só aparece no cruzamento de duas colunas agora é achado.
+- Dois exemplos prontos: um funil de marketing simulado e as entregas reais da Olist.
+- Avaliação própria com 1.500 problemas plantados e 500 planilhas sem problema.
+
 ## 2.0.0, 29 de dezembro de 2026
 
 - Fluxos consertados: rodam do começo ao fim no n8n 2.49.9, um laudo por caso.

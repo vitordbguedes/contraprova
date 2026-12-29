@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Contraprova, por Vitor Guedes</title>
+  <title>Contraprova: por que o indicador mudou</title>
   <meta name="description" content="Fluxos n8n que acham por que um indicador do negócio mudou, testam a explicação e abrem a ação. Dados reais e públicos da Olist.">
   <meta name="author" content="Vitor Guedes">
   <meta name="copyright" content="© 2026 Vitor Guedes">
   <meta name="theme-color" content="#08090d">
-  <meta property="og:title" content="Contraprova, por Vitor Guedes">
+  <meta property="og:title" content="Contraprova: por que o indicador mudou">
   <meta property="og:description" content="O indicador mudou. Antes de agir, prove por quê.">
   <meta property="og:type" content="website">
   <link rel="icon" href="icone.svg" type="image/svg+xml">
@@ -20,12 +20,12 @@
   <a class="pular" href="#conteudo" data-t="pular"></a>
   <header class="topo">
     <div class="barra">
-      <a class="marca" href="https://vitordbguedes.github.io/vitor-guedes-portfolio/" data-aria="voltar"><!--simbolo--><span>Vitor Guedes</span></a>
+      <a class="marca" href="https://vitordbguedes.github.io/vitor-guedes-portfolio/" data-aria="voltar"><!--simbolo--></a>
       <a class="nome" href="#conteudo">Contraprova</a>
       <nav data-aria="navFluxos">
-        <a href="#caso" data-t="navCaso"></a><a href="#negocio" data-t="navNegocio"></a><a href="#fluxos" data-t="navFluxos"></a><a href="#evidencia" data-t="navEvidencia"></a><a href="#testar" data-t="navTestar"></a>
+        <a href="#caso" data-t="navCaso"></a><a href="#negocio" data-t="navNegocio"></a><a href="#fluxos" data-t="navFluxos"></a><a href="#evidencia" data-t="navEvidencia"></a><a href="#seus-dados" data-t="navTestar"></a>
       </nav>
-      <div class="linguas" role="group" data-aria="idioma"><button type="button" data-lang="pt" lang="pt" aria-label="Português">PT</button><button type="button" data-lang="en" lang="en" aria-label="English">EN</button><button type="button" data-lang="es" lang="es" aria-label="Español">ES</button></div>
+      <div class="linguas" role="group" data-aria="idioma"><button type="button" data-lang="pt" lang="pt" aria-label="PT, Português">PT</button><button type="button" data-lang="en" lang="en" aria-label="EN, English">EN</button><button type="button" data-lang="es" lang="es" aria-label="ES, Español">ES</button></div>
       <!--repo--><a class="codigo" href="https://github.com/vitordbguedes/contraprova" data-t="codigo"></a><!--/repo-->
     </div>
   </header>
@@ -36,10 +36,10 @@
 
       <section class="abertura">
         <div class="abertura-texto">
-          <p class="autoria-titulo"><!--simbolo--><span data-t="projetoDe"></span></p>
           <h1>Contraprova</h1>
           <p class="chamada" data-t="chamada"></p>
           <p class="lede" data-t="lede"></p>
+          <a class="convite" href="#seus-dados" data-t="convite"></a>
         </div>
         <div class="mesa">
           <article class="laudo" id="laudo" aria-live="polite"></article>
@@ -103,6 +103,20 @@
       <div class="graficos">
         <figure><figcaption><h3 data-t="ondeT"></h3><p data-t="ondeS"></p></figcaption><div id="metodos"></div><p class="menor" data-t="ondeNota"></p></figure>
         <figure><figcaption><h3 data-t="porTipo"></h3></figcaption><div id="tipos"></div></figure>
+      </div>
+    </section>
+
+    <section class="faixa" id="seus-dados">
+      <div class="cabeca"><h2 data-t="sT"></h2><p data-t="s"></p></div>
+      <div class="sua">
+        <div class="s-entrada">
+          <div class="s-solta" id="s-solta"><input type="file" id="s-arquivo" class="so-leitor" accept=".csv,.tsv,.txt,.xlsx"><label for="s-arquivo" data-t="sEscolher"></label><p class="menor" data-t="sFormatos"></p></div>
+          <details><summary data-t="sColarT"></summary><label for="s-colar" data-t="sColar"></label><textarea id="s-colar" rows="5" spellcheck="false" wrap="off"></textarea><button type="button" class="acao" id="s-ler" data-t="sLer"></button></details>
+          <div class="prontas" id="s-exemplos" role="group" data-aria="sExemplos"><button type="button" data-exemplo="funil" data-t="sEx1"></button><button type="button" data-exemplo="entregas" data-t="sEx2"></button></div>
+          <form id="s-form" hidden></form>
+          <p class="menor"><span data-t="sPrivado"></span> <a href="dados/exemplo-funil.csv" download data-t="sModelo"></a></p>
+        </div>
+        <div class="s-saida" id="s-saida" aria-live="polite"></div>
       </div>
     </section>
 

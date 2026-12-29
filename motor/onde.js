@@ -39,6 +39,10 @@ export const CHAVE = {
   pagamento: (b, i) => b.pagamento[i],
 };
 export const DIMENSOES = /** @type {Dimensao[]} */ (Object.keys(CHAVE));
+/** Uma base de fora da Olist traz os próprios recortes, cada um em uma coluna. @param {import('./base.js').Base} base @returns {Dimensao[]} */
+const dimensoesDe = (base) => base.dimensoes ?? DIMENSOES;
+/** @param {import('./base.js').Base} base @param {Dimensao} d @returns {(b: import('./base.js').Base, i: number) => number} */
+export const chaveDe = (base, d) => (base.dimensoes ? (b, i) => b[d][i] : CHAVE[d]);
 
 /**
  * @typedef {{ valor: number, observado: number, esperado: number, variancia: number, n: number, n0: number, forca: number }} Celula
@@ -74,15 +78,15 @@ export function celulasDe(base, metrica, chave, agora, antes, esperadoTotal) {
   };
   let N1 = 0, C1 = 0, N0 = 0, C0 = 0, Q0 = 0;
   for (const i of agora) {
-    const r = abre(chave(i)), x = metrica.parcela(base, i);
-    r.n1++; r.c1 += x;
-    N1++; C1 += x;
+    const r = abre(chave(i)), x = metrica.parcela(base, i), p = metrica.peso ? metrica.peso(base, i) : 1;
+    r.n1 += p; r.c1 += x;
+    N1 += p; C1 += x;
   }
   antes.forEach((linhas, k) => {
     for (const i of linhas) {
-      const r = abre(chave(i)), x = metrica.parcela(base, i);
-      r.n0[k]++; r.c0[k] += x; r.q0 += x * x;
-      N0++; C0 += x; Q0 += x * x;
+      const r = abre(chave(i)), x = metrica.parcela(base, i), p = metrica.peso ? metrica.peso(base, i) : 1, q = metrica.quadrado ? metrica.quadrado(base, i) : x * x;
+      r.n0[k] += p; r.c0[k] += x; r.q0 += q;
+      N0 += p; C0 += x; Q0 += q;
     }
   });
   if (!N0 || !N1) return null;
@@ -92,6 +96,9 @@ export function celulasDe(base, metrica, chave, agora, antes, esperadoTotal) {
   const total = esperadoTotal ?? (volume ? C0 / semanas : media0);
   const ajuste = volume ? total / (C0 / semanas) : total / media0;
   const variancia1 = Math.max(1e-9, Q0 / N0 - (metrica.tipo === 'media' ? media0 * media0 : 0));
+
+  // custo por pedido, sem as linhas originais: cada grupo varia na proporção da própria taxa
+  const porUm = /** @param {number} taxa */ (taxa) => (metrica.proporcional ? Math.max(taxa * taxa, 0.04 * variancia1) : variancia1);
 
   /** @type {Celula[]} */
   const celulas = [];
@@ -110,14 +117,14 @@ export function celulasDe(base, metrica, chave, agora, antes, esperadoTotal) {
       esperado = r.n1 * taxa;
       variancia = metrica.tipo === 'taxa'
         ? Math.max(esperado * (1 - Math.min(0.95, taxa)), 0.25)
-        : Math.max(r.n1 * variancia1, 1e-9);
+        : Math.max(r.n1 * porUm(taxa), 1e-9);
     }
     // dispersão: quanto o recorte costuma variar entre semanas além do acaso
     if (n0 / semanas >= 3) {
       const m = volume ? c0 / semanas : c0 / n0;
       for (let k = 0; k < semanas; k++) {
         const e = volume ? m : m * r.n0[k];
-        const v = metrica.nome === 'receita' ? r.q0 / semanas : metrica.tipo === 'media' ? r.n0[k] * variancia1 : Math.max(e, 0.25);
+        const v = metrica.nome === 'receita' ? r.q0 / semanas : metrica.tipo === 'media' ? r.n0[k] * porUm(m) : Math.max(e, 0.25);
         if (!v) continue;
         soma += (r.c0[k] - e) ** 2 / v;
         graus += 1 - 1 / semanas;
@@ -140,7 +147,7 @@ export function celulasDe(base, metrica, chave, agora, antes, esperadoTotal) {
  * @returns {Varredura | null}
  */
 function varrer(base, metrica, leitura, dimensao, agora, antes, esperadoTotal, minimo) {
-  const r = celulasDe(base, metrica, (i) => CHAVE[dimensao](base, i), agora, antes, esperadoTotal);
+  const r = celulasDe(base, metrica, (i) => chaveDe(base, dimensao)(base, i), agora, antes, esperadoTotal);
   if (!r) return null;
   const { celulas, dispersao, N1, C1, total } = r;
   const volume = metrica.tipo === 'soma';
@@ -195,7 +202,7 @@ function varrer(base, metrica, leitura, dimensao, agora, antes, esperadoTotal, m
 
 /** @param {import('./base.js').Base} base @param {Filtro[]} filtros @returns {(i: number) => boolean} */
 export function filtrar(base, filtros) {
-  const testes = filtros.map((f) => ({ chave: CHAVE[f.dimensao], valores: new Set(f.valores) }));
+  const testes = filtros.map((f) => ({ chave: chaveDe(base, f.dimensao), valores: new Set(f.valores) }));
   return (i) => testes.every((t) => t.valores.has(t.chave(base, i)));
 }
 
@@ -219,7 +226,7 @@ export function acharOnde(base, metrica, leitura, { so = () => true, minimo = FO
   const passa = /** @param {number[]} a @param {number[][]} b @param {number | null} total @param {Dimensao[]} dims */ (a, b, total, dims) =>
     /** @type {Varredura[]} */ (dims.map((d) => varrer(base, metrica, leitura, d, a, b, total, minimo)).filter(Boolean)).sort((x, y) => y.forca - x.forca);
 
-  const varreduras = passa(agora, antes, leitura.esperado, DIMENSOES);
+  const varreduras = passa(agora, antes, leitura.esperado, dimensoesDe(base));
   const melhor = varreduras.find((v) => v.localiza);
   const desvio = leitura.valor - leitura.esperado;
 
@@ -236,7 +243,7 @@ export function acharOnde(base, metrica, leitura, { so = () => true, minimo = FO
   // dentro do recorte achado, há um recorte menor que concentra tudo?
   const dentro = filtrar(base, filtros);
   const a = agora.filter(dentro), b = antes.map((l) => l.filter(dentro));
-  const outras = DIMENSOES.filter((d) => d !== melhor.dimensao);
+  const outras = dimensoesDe(base).filter((d) => d !== melhor.dimensao);
   const novo = b.every((l) => l.length === 0);
   const menor = novo
     ? dono(base, a, outras)

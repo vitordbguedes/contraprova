@@ -6,6 +6,8 @@ import { buildSync } from 'esbuild';
 import { abrir } from '../avaliacao/abrir.js';
 import { data } from '../motor/base.js';
 import { refazer } from '../motor/casos.js';
+import { linhasPorSemana, METRICAS } from '../motor/catalogo.js';
+import { simularFunil } from '../motor/funil.js';
 import { COPIA } from './copia.js';
 import { contas, dadosDaCena, fluxosDoSite, historiaDoSite, laboratorio, medido, resumoDoCaso, porArea } from './dados.mjs';
 import { preencher, valores } from './numeros.js';
@@ -50,6 +52,14 @@ buildSync({ entryPoints: [fileURLToPath(new URL('site/estilo.css', raiz))], outf
 for (const f of ['funnel-display.woff2', 'funnel-sans.woff2', 'OFL.txt']) cpSync(new URL(`site/fontes/${f}`, raiz), new URL(`fontes/${f}`, dist));
 cpSync(new URL('site/selo/icone.svg', raiz), new URL('icone.svg', dist));
 for (const f of ['dicionario.json', 'pedidos.bin.gz']) cpSync(new URL(`dados/${f}`, raiz), new URL(`dados/${f}`, dist));
+// exemplos: um funil simulado com problema plantado e as entregas reais de 30 semanas, somadas por dia e estado
+writeFileSync(new URL('dados/exemplo-funil.csv', dist), `\uFEFF${simularFunil({ semente: 182, defeito: { nome: 'conversao', canal: 0, aparelho: 0, forca: 0.45 } }).map((l, k) => (k ? l : l.map((x) => x.replace('sessoes', 'sessões'))).join(',')).join('\n')}\n`);
+const entregas = new Map(), porSemana = linhasPorSemana(base, METRICAS.atraso);
+for (let s = 55; s <= 84; s++) for (const i of porSemana.get(s) ?? []) {
+  const k = `${data(base.diaEntrega[i])},${dicionario.uf[base.uf[i]]}`, x = entregas.get(k) ?? [0, 0];
+  x[0]++; x[1] += METRICAS.atraso.parcela(base, i); entregas.set(k, x);
+}
+writeFileSync(new URL('dados/exemplo-entregas.csv', dist), `data,estado,entregas,atrasadas\n${[...entregas].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([k, x]) => `${k},${x.join(',')}`).join('\n')}\n`);
 for (const f of dados.fluxos) cpSync(new URL(`fluxos/${f.arquivo}`, raiz), new URL(`fluxos/${f.arquivo}`, dist));
 writeFileSync(new URL('.nojekyll', dist), '');
 console.log('site em dist/');

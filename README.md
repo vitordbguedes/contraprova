@@ -14,6 +14,12 @@ Alarme de indicador diz que algo mudou. Quem recebe costuma olhar o maior grupo,
 
 Em agosto de 2018, as entregas fora do prazo foram a 9,4%. O esperado era 1,8%. A leitura apressada diria "São Paulo, transporte". O laudo mostrou outra coisa: o prazo prometido tinha caído de 17,8 para 11,6 dias, e isso responde por 81% da mudança. O transporte responde por 2%. A ação sugerida foi voltar o prazo de SP e PR para 16 dias. Refeitas com esse prazo, as mesmas 1.070 entregas teriam 2,9% de atraso, e não 14,0%. É simulação: ninguém aplicou.
 
+## Com os seus dados
+
+No site, a seção "Traga a sua planilha" roda o mesmo motor sobre qualquer tabela com data e pelo menos 9 semanas (ou 9 meses). Aceita CSV, Excel e texto colado. A planilha não sai do navegador.
+
+Em 1.500 funis simulados com um problema plantado na última semana, o motor percebeu 55%. Quando deu parecer, acertou o lugar em 90% e a causa em 98%. Em 500 funis sem problema, abriu caso em 11 (2,2%). Para repetir: `node avaliacao/livre.js 500`.
+
 ## Como decide
 
 1. **Lê** seis indicadores por semana, cada um contra a própria faixa.

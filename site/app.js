@@ -2,6 +2,7 @@
 import { conferirTexto } from '../motor/conferencia.js';
 import { COPIA, HTML, IDIOMAS } from './copia.js';
 import { criarFluxo, miniatura } from './fluxo.js';
+import { ligarPlanilha } from './planilha.js';
 import { dia, num, pct, preencher, segundos, valorDe, valores } from './numeros.js';
 
 /** @typedef {import('./copia.js').Idioma} Idioma */
@@ -278,8 +279,11 @@ function desenharAchado() {
     <div class="encontrado ${v === 'tAcertou' ? 'certo' : ''}"><h3>${t('tAchado')}</h3>${r.viu ? `<p class="sentenca">${t(/** @type {Chave} */ (v))}</p><h4>${limpo(l.titulo)}</h4><p class="fazer"><strong>${t('acao')}</strong>${limpo(l.fazer)}</p><details><summary>${t('evidencias', { x: num(l.evidencias.length, lang) })}</summary><ol>${l.evidencias.map((/** @type {string} */ x) => `<li>${limpo(x)}</li>`).join('')}</ol></details>` : `<p class="sentenca">${t('tNaoViu', { v: valorDe(ficha.metrica, r.leitura.valor, lang), i: valorDe(ficha.metrica, r.leitura.inferior, lang), u: valorDe(ficha.metrica, r.leitura.superior, lang) })}</p>`}</div>`;
 }
 
+// ---------------------------------------------------------------- a planilha da pessoa
+const planilha = ligarPlanilha({ $, t, idioma: () => lang, limpo });
+
 // ---------------------------------------------------------------- início
-function desenharTudo() { aplicarTextos(); desenharRegua(); desenharLaudo(); desenharMedidas(); desenharPilha(); desenharConferencia(); desenharFormulario(); desenharAchado(); }
+function desenharTudo() { aplicarTextos(); desenharRegua(); desenharLaudo(); desenharMedidas(); desenharPilha(); desenharConferencia(); desenharFormulario(); desenharAchado(); planilha.desenhar(); }
 document.querySelectorAll('[data-lang]').forEach((b) => b.addEventListener('click', () => {
   lang = /** @type {Idioma} */ (b.getAttribute('data-lang'));
   try { localStorage.setItem('vg-lang', lang); } catch { /* armazenamento bloqueado */ }
