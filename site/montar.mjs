@@ -29,7 +29,10 @@ const frase = /** @param {string} k */ (k) => COPIA[/** @type {import('./copia.j
 const v = valores(dados, 'pt');
 const passos = Array.from({ length: 7 }, (_, k) => `
       <section class="passo"><div class="passo-texto"><p class="passo-no"><span data-t="p${k + 1}no"></span><small data-t="passoDe" data-x="${k + 1}"></small></p><h2 data-t="p${k + 1}t"></h2><p data-t="p${k + 1}"></p></div></section>`).join('');
+const { repo_publico: aberto } = JSON.parse(ler('project.json'));
 const html = ler('site/index.html')
+  // com o repositório fechado, o site não oferece um link que daria erro
+  .replace(/<!--repo-->([\s\S]*?)<!--\/repo-->/g, (_tudo, dentro) => (aberto ? dentro : ''))
   .replaceAll('<!--simbolo-->', icone('simbolo')).replace('<!--selo-->', icone('selo')).replace('<!--passos-->', `${passos}\n      `)
   // o português já vai escrito na página: quem lê sem JavaScript, e quem busca, encontra o texto inteiro
   .replace(/data-t="(\w+)"((?: data-x="(\w+)")?)></g, (_tudo, k, resto, x) => { if (!frase(k)) throw new Error(`texto sem cópia: ${k}`); return `data-t="${k}"${resto}>${preencher(frase(k)[0], { ...v, x: x ?? '' })}<`; })

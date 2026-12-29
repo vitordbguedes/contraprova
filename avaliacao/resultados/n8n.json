@@ -1,1 +1,1 @@
-{"provisorio": 1, "versao": "2.49.9", "modelo": "Qwen 3.5 4B", "mediana": 48, "semanasComCaso": 30, "ia": {"textos": 40, "primeira": 36, "segunda": 3, "reserva": 1, "msPorTexto": 28000}, "voz": {"total": 24, "entrega": 11, "batem": 8}, "nos": {}}
+{"versao": "2.49.9", "modelo": "Qwen 3.5 4B", "mediana": 48, "semanasComCaso": 30, "ia": {"textos": 32, "primeira": 29, "segunda": 3, "reserva": 0, "msPorTexto": 23096}, "voz": {"total": 168, "entrega": 81, "batem": 68}, "nos": {}}

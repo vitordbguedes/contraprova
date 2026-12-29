@@ -66,7 +66,7 @@ const vertice = /* glsl */`
 const fragmento = /* glsl */`
   precision highp float;
   ${COR}
-  uniform float uEspelho, uTemFoco;
+  uniform float uEspelho, uTemFoco, uFolga;
   uniform vec3 uCamera, uFundo;
   varying vec3 vMundo, vNormal2, vLado, vTam;
   varying float vCalor, vFoco, vVarre;
@@ -101,7 +101,7 @@ const fragmento = /* glsl */`
     final += vec3(0.5, 0.62, 0.85) * vVarre * (0.1 + 0.35 * topo);
     if (uTemFoco > 0.0) final = mix(final, final * mix(0.38, 1.12, vFoco) + vec3(0.16, 0.18, 0.22) * vFoco * topo, uTemFoco);
     float longe = distance(vMundo, uCamera);
-    float nevoa = 1.0 - exp(-pow(max(0.0, longe - 12.0) * 0.052, 1.7));
+    float nevoa = 1.0 - exp(-pow(max(0.0, longe - 12.0 - uFolga) * 0.052, 1.7));
     final = mix(final, uFundo, clamp(nevoa, 0.0, 1.0));
     float alfa = 1.0;
     if (uEspelho > 0.5) alfa = 0.34 * exp(-vMundo.y * 0.85);
@@ -114,7 +114,7 @@ const AO_LADO_DO_TEXTO = /** @type {Record<Momento, [number, number]>} */ ({
 });
 /** O mesmo em tela em pé, onde o texto fica embaixo. */
 const ACIMA_DO_TEXTO = /** @type {Record<Momento, [number, number]>} */ ({
-  campo: [1, 0], vigia: [1.45, 0.1], onde: [1.4, 0.5], porque: [1.55, 0.12], provas: [1.5, 0.06], acao: [1.5, 0.3], ficou: [1.55, 0.3], retorno: [1.5, 0.1],
+  campo: [1, 0], vigia: [1.6, 0.3], onde: [1.4, 0.5], porque: [1.8, 0.16], provas: [1.75, 0.16], acao: [1.5, 0.3], ficou: [1.55, 0.3], retorno: [1.65, 0.2],
 });
 
 /** @param {{ tela: HTMLCanvasElement, dados: import('./palco.js').DadosDaCena, parada?: boolean }} opcoes */
@@ -123,7 +123,7 @@ export function criarCena({ tela, dados, parada = false }) {
   const gl = new WebGLRenderer({ canvas: tela, antialias: true, alpha: true, powerPreference: 'high-performance' });
   gl.setClearColor(0x000000, 0);
   const cena = new Scene(), camera = new PerspectiveCamera(34, 1, 0.1, 80);
-  const u = { uT: { value: 0 }, uTempo: { value: 0 }, uFoco: { value: -1 }, uTemFoco: { value: 0 }, uVarre: { value: -1 }, uCamera: { value: new Vector3() }, uFundo: { value: new Color(FUNDO) } };
+  const u = { uT: { value: 0 }, uTempo: { value: 0 }, uFoco: { value: -1 }, uTemFoco: { value: 0 }, uFolga: { value: 0 }, uVarre: { value: -1 }, uCamera: { value: new Vector3() }, uFundo: { value: new Color(FUNDO) } };
 
   const caixa = new BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
   const corpo = new InstancedBufferGeometry();
@@ -251,6 +251,8 @@ export function criarCena({ tela, dados, parada = false }) {
     const quadro = desvioX > 0 ? AO_LADO_DO_TEXTO : ACIMA_DO_TEXTO, [longeA, ladoA] = quadro[MOMENTOS[i]], [longeB, ladoB] = quadro[MOMENTOS[Math.min(i + 1, MOMENTOS.length - 1)]];
     camera.setViewOffset(telaL, telaA, (-(ladoA + (ladoB - ladoA) * s) / 2) * telaL, (-desvioY / 2) * telaA, telaL, telaA);
     tmp.copy(de).sub(para).multiplyScalar((recuo > 1 ? 1 + (recuo - 1) * 0.62 : 1) * (longeA + (longeB - longeA) * s));
+    // a névoa conta a partir da câmera original, para a cena não escurecer quando ela se afasta
+    u.uFolga.value = Math.max(0, tmp.length() - de.distanceTo(para));
     const giro = mexeX * 0.09 + (parada ? 0 : Math.sin(tempo * 0.16) * 0.035);
     camera.position.set(tmp.x * Math.cos(giro) - tmp.z * Math.sin(giro), tmp.y + mexeY * 0.8, tmp.x * Math.sin(giro) + tmp.z * Math.cos(giro)).add(para);
     camera.lookAt(para);

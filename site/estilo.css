@@ -114,6 +114,7 @@ details ol, details ul { padding: 10px 0 0 1.2em; color: var(--apoio); display: 
 .sem-cena .passo { min-height: 0; padding-block: 40px; }
 .sem-cena .palco { display: none; }
 .sem-cena .abertura { margin-top: 0; }
+.sem-cena .percurso { background: radial-gradient(70% 700px at 78% 420px, rgb(184 101 15 / .5), rgb(74 42 20 / .4) 45%, transparent 75%); }
 
 /* seções */
 .faixa { position: relative; z-index: 4; max-width: calc(var(--largo) + 2 * var(--lado)); margin: auto; padding: clamp(70px, 10vw, 140px) var(--lado) 0; }

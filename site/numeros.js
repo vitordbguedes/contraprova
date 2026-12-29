@@ -5,7 +5,7 @@
 const LOCAL = { pt: 'pt-BR', en: 'en-US', es: 'es-ES' };
 
 /** @param {number} v @param {Idioma} i @param {number} [casas] */
-export const num = (v, i, casas = 0) => v.toLocaleString(LOCAL[i], { minimumFractionDigits: casas, maximumFractionDigits: casas, useGrouping: 'always' }).replace(/ /g, ' ');
+export const num = (v, i, casas = 0) => v.toLocaleString(LOCAL[i], { minimumFractionDigits: casas, maximumFractionDigits: casas, useGrouping: /** @type {any} */ ('always') }).replace(/ /g, ' ');
 /** @param {number} v @param {Idioma} i @param {number} [casas] */
 export const pct = (v, i, casas = 0) => `${num(v * 100, i, casas)}%`;
 /** @param {number} s segundos @param {Idioma} i */

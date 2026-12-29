@@ -112,7 +112,7 @@ async function ligarCena() {
     cena = criarCena({ tela, dados: D.cena, parada: CALMO.matches });
   } catch (e) { document.documentElement.classList.add('sem-cena'); console.warn('sem WebGL, o site segue sem a cena', e); return; }
   const centros = /** @type {HTMLElement[]} */ ([$('.abertura'), ...document.querySelectorAll('.passo')]);
-  let visivel = true, agendado = 0;
+  let visivel = true, agendado = 0, larguras = /** @type {number[]} */ ([]);
   const medir = () => {
     const w = tela.clientWidth, h = tela.clientHeight, estreita = w < 900;
     cena?.medir(w, h, Math.min(devicePixelRatio, estreita ? 1.5 : 1.75), estreita ? 0 : 0.34, estreita ? -0.34 : 0);
@@ -129,9 +129,17 @@ async function ligarCena() {
   const rotular = () => {
     const { momento, forca, lista } = /** @type {NonNullable<typeof cena>} */ (cena).rotulos();
     const chave = `${momento}-${lang}`;
-    if (rotulos.dataset.chave !== chave) { rotulos.dataset.chave = chave; rotulos.innerHTML = lista.map((a) => `<span class="${a.lado}">${rotulo(momento, a.id)}</span>`).join(''); }
+    if (rotulos.dataset.chave !== chave) { rotulos.dataset.chave = chave; rotulos.innerHTML = lista.map((a) => `<span class="${a.lado}">${rotulo(momento, a.id)}</span>`).join(''); larguras = [...rotulos.children].map((x) => /** @type {HTMLElement} */ (x).offsetWidth); }
     rotulos.style.opacity = String(Math.max(0, forca * 2.4 - 1.4));
-    lista.forEach((a, k) => { /** @type {HTMLElement} */ (rotulos.children[k]).style.transform = `translate(${(a.x * tela.clientWidth).toFixed(1)}px, ${(a.y * tela.clientHeight).toFixed(1)}px)`; });
+    // o rótulo não sai da tela, e quem bateria em outro já escrito dá a vez
+    const w = tela.clientWidth, h = tela.clientHeight, postos = /** @type {[number, number, number][]} */ ([]);
+    lista.forEach((a, k) => {
+      const e = /** @type {HTMLElement} */ (rotulos.children[k]), l = larguras[k], y = a.y * h, meio = a.lado === 'cima' ? l / 2 : 0;
+      const esq = Math.max(10, Math.min(w - l - 10, a.x * w - meio)), bate = postos.some(([x0, x1, y0]) => esq < x1 + 6 && esq + l > x0 - 6 && Math.abs(y - y0) < 17);
+      if (!bate) postos.push([esq, esq + l, y]);
+      e.style.opacity = bate ? '0' : '1';
+      e.style.transform = `translate(${(esq + meio).toFixed(1)}px, ${y.toFixed(1)}px)`;
+    });
   };
   const quadro = /** @param {number} ms */ (ms) => {
     agendado = 0;

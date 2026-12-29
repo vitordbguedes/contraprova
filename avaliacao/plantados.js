@@ -47,7 +47,7 @@ function sortearRecorte(b, linhas, dimensoes) {
 
 const CARTAO = /** @type {import('../motor/onde.js').Filtro} */ ({ dimensao: 'pagamento', valores: [dicionario.pagamento.indexOf('credit_card')] });
 
-const casos = [];
+const casos = /** @type {any[]} */ ([]);
 const inicio = performance.now();
 for (const nome of /** @type {import('../motor/plantar.js').NomeProblema[]} */ (Object.keys(PROBLEMAS))) {
   const ficha = PROBLEMAS[nome], metrica = METRICAS[ficha.metrica];
