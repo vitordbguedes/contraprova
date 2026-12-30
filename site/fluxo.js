@@ -33,6 +33,21 @@ function curva(a, b) {
   return `M${x1} ${y1}C${x1 + m} ${y1} ${x2 - m} ${y2} ${x2} ${y2}`;
 }
 
+/** Em pé, cada nó ganha uma linha, na ordem do fluxo, e os ramos viram colunas. @param {Fluxo} f @param {number} largura */
+function medidasEmPe(f, largura) {
+  const ys = [...new Set(f.nos.map((n) => n.y))].sort((a, b) => a - b), ramo = Math.min(40, (largura * 0.2) / Math.max(1, ys.length - 1));
+  const ordem = [...f.nos].sort((a, b) => a.x - b.x || a.y - b.y);
+  const em = new Map(ordem.map((n, k) => [n.nome, { x: 24 + ys.indexOf(n.y) * ramo, y: 8 + k * 66 }]));
+  return { em, w: largura, h: ordem.length * 66 + 4, nome: 0 };
+}
+/** @param {{ x: number, y: number }} a @param {{ x: number, y: number }} b */
+function curvaEmPe(a, b) {
+  const L = ESCALA.lado, x1 = a.x + L / 2, y1 = a.y + L, x2 = b.x + L / 2, y2 = b.y;
+  if (y2 < y1) return `M${a.x} ${a.y + L / 2}C10 ${a.y + L / 2} 10 ${a.y + L / 2} 10 ${a.y - 10}V${b.y + L}C10 ${b.y + L / 2} 10 ${b.y + L / 2} ${b.x} ${b.y + L / 2}`;
+  const m = Math.min(20, (y2 - y1) / 2);
+  return `M${x1} ${y1}C${x1} ${y1 + m} ${x2} ${y1} ${x2} ${y1 + m}V${y2}`;
+}
+
 const svg = /** @param {string} dentro @param {string} atributos */ (dentro, atributos) => `<svg ${atributos}>${dentro}</svg>`;
 const protege = /** @param {string} t */ (t) => t.replace(/[&<>"]/g, (c) => /** @type {Record<string, string>} */ ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -53,10 +68,11 @@ export function criarFluxo({ tela, aberto, fluxos, tempos, t, idioma }) {
     atual = f; clearTimeout(relogio);
     // abre já no primeiro nó que tem regra, para a pessoa ver o que há dentro
     if (!f.nos.some((n) => n.nome === escolhido)) escolhido = (f.nos.find((n) => n.dentro && n.tipo === 'code') ?? f.nos.find((n) => n.dentro))?.nome ?? '';
-    const { em, w, h, nome } = medidas(f, tela.clientWidth), medido = new Map((tempos[f.arquivo] ?? []).map((x) => [x.no, x]));
-    tela.innerHTML = `<div class="desenho" style="width:${w}px;height:${h}px;--nome:${nome}px">${svg(f.liga.map(([a, b]) => `<path data-de="${protege(a)}" data-para="${protege(b)}" d="${curva(/** @type {any} */ (em.get(a)), /** @type {any} */ (em.get(b)))}"/>`).join(''), `width="${w}" height="${h}" aria-hidden="true"`)}${f.nos.map((n) => {
+    // onde deitado só caberia arrastando de lado, o fluxo desce
+    const emPe = tela.clientWidth < 560 || (innerWidth <= 1080 && medidas(f, tela.clientWidth).w > tela.clientWidth + 1), { em, w, h, nome } = emPe ? medidasEmPe(f, tela.clientWidth) : medidas(f, tela.clientWidth), liga = emPe ? curvaEmPe : curva, medido = new Map((tempos[f.arquivo] ?? []).map((x) => [x.no, x]));
+    tela.innerHTML = `<div class="desenho ${emPe ? 'em-pe' : ''}" style="width:${w}px;height:${h}px;--nome:${nome}px">${svg(f.liga.map(([a, b]) => `<path data-de="${protege(a)}" data-para="${protege(b)}" d="${liga(/** @type {any} */ (em.get(a)), /** @type {any} */ (em.get(b)))}"/>`).join(''), `width="${w}" height="${h}" aria-hidden="true"`)}${f.nos.map((n) => {
       const p = /** @type {any} */ (em.get(n.nome)), m = medido.get(n.nome);
-      return `<button type="button" class="no" data-no="${protege(n.nome)}" aria-pressed="${n.nome === escolhido}" style="left:${p.x}px;top:${p.y}px"><i>${svg(`<path d="${SINAL[n.tipo] ?? SINAL.code}"/>`, 'viewBox="0 0 24 24" aria-hidden="true"')}</i><span>${protege(n.nome)}</span>${m ? `<small>${tempo(m.ms)}</small>` : ''}</button>`;
+      return `<button type="button" class="no" data-no="${protege(n.nome)}" aria-pressed="${n.nome === escolhido}" style="left:${p.x}px;top:${p.y}px;--x:${p.x}px"><i>${svg(`<path d="${SINAL[n.tipo] ?? SINAL.code}"/>`, 'viewBox="0 0 24 24" aria-hidden="true"')}</i><span>${protege(n.nome)}</span>${m ? `<small>${tempo(m.ms)}</small>` : ''}</button>`;
     }).join('')}</div>`;
     detalhar();
   }
@@ -74,6 +90,8 @@ export function criarFluxo({ tela, aberto, fluxos, tempos, t, idioma }) {
     if (!b) return;
     escolhido = b.getAttribute('data-no') ?? '';
     detalhar();
+    // no celular a regra pode ficar fora da tela: leva a pessoa até ela
+    if (innerWidth <= 1080 && aberto.getBoundingClientRect().top > innerHeight - 90) aberto.scrollIntoView({ block: 'center' });
   });
 
   /** Acende os nós na ordem em que rodaram de verdade, com o tempo encurtado. */
@@ -90,7 +108,8 @@ export function criarFluxo({ tela, aberto, fluxos, tempos, t, idioma }) {
       b?.classList.add('vivo');
       const antes = new Set(ordem.slice(0, k).map((x) => x.no));
       tela.querySelectorAll('path[data-para]').forEach((x) => { if (x.getAttribute('data-para') === m.no && antes.has(x.getAttribute('data-de') ?? '')) x.classList.add('feito'); });
-      if (b) tela.scrollTo({ left: b.offsetLeft - tela.clientWidth / 2, behavior: 'smooth' });
+      if (b && tela.querySelector('.em-pe')) b.scrollIntoView({ block: 'nearest' });
+      else if (b) tela.scrollTo({ left: b.offsetLeft - tela.clientWidth / 2, behavior: 'smooth' });
       relogio = window.setTimeout(passo, 220 + Math.min(1300, Math.sqrt(m.ms) * 9));
     };
     passo();

@@ -3,6 +3,7 @@
 import { Recusa, inicioDo, investigar, leiturasDo, preparar } from '../motor/livre.js';
 import { MAX_LINHAS, etapasDe, lerTexto, sugerir, tabelar } from '../motor/planilha.js';
 import { dia, num } from './numeros.js';
+import { maisPerto } from './toque.js';
 import { escrever } from './parecer-livre.js';
 
 const LIMITE = 40 * 1024 * 1024;
@@ -34,7 +35,7 @@ export function ligarPlanilha({ $, t, idioma, limpo }) {
       recado = null;
       calcular(true);
       // no celular o parecer fica abaixo das colunas
-      if (mostrar && matchMedia('(max-width: 900px)').matches) saida.scrollIntoView({ block: 'start' });
+      if (mostrar && matchMedia('(max-width: 1080px)').matches) saida.scrollIntoView({ block: 'start' });
     } catch (e) { console.warn(e); recado = e instanceof Recusa ? daRecusa(e) : { k: 'sErroLer' }; desenhar(); }
   }
   const numericas = () => (tabela?.colunas ?? []).map((c, k) => (c.tipo === 'numero' ? k : -1)).filter((k) => k >= 0);
@@ -156,7 +157,8 @@ export function ligarPlanilha({ $, t, idioma, limpo }) {
   const trocar = /** @param {number} s @param {boolean} foco */ (s, foco) => { if (!pronto) return; semana = s; exame = investigar(pronto, s); desenharSaida(); if (foco) $('#s-semana').focus({ preventScroll: true }); };
   saida.addEventListener('change', (e) => { const x = /** @type {HTMLSelectElement} */ (e.target); if (x.id === 's-semana') trocar(Number(x.value), true); });
   saida.addEventListener('click', async (e) => {
-    const b = e.target instanceof Element ? e.target.closest('button') : null;
+    const grafico1 = e.target instanceof Element ? /** @type {HTMLElement | null} */ (e.target.closest('.serie:not(.menorzinha)')) : null;
+    const b = grafico1 ? maisPerto(grafico1, e, true) : e.target instanceof Element ? e.target.closest('button') : null;
     if (b?.dataset.s) trocar(Number(b.dataset.s), false);
     else if (b?.dataset.levar === 'copiar') { let k = /** @type {import('./copia.js').Chave} */ ('sCopiado'); try { await navigator.clipboard.writeText(emTexto()); } catch { k = 'sNaoCopiou'; } $('#s-aviso').textContent = t(k); }
     else if (b?.dataset.levar === 'baixar') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([emTexto()], { type: 'text/markdown' })); a.download = 'parecer-contraprova.md'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }

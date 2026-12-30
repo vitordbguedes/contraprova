@@ -2,6 +2,7 @@
 import { conferirTexto } from '../motor/conferencia.js';
 import { COPIA, HTML, IDIOMAS } from './copia.js';
 import { criarFluxo, miniatura } from './fluxo.js';
+import { maisPerto } from './toque.js';
 import { ligarPlanilha } from './planilha.js';
 import { dia, num, pct, preencher, segundos, valorDe, valores } from './numeros.js';
 
@@ -10,6 +11,8 @@ import { dia, num, pct, preencher, segundos, valorDe, valores } from './numeros.
 
 const $ = /** @param {string} s */ (s) => /** @type {HTMLElement} */ (document.querySelector(s));
 const D = JSON.parse($('#dados').textContent ?? '');
+/** Tela em pé: a cena fica em cima e o texto embaixo. A mesma regra está em estilo.css. */
+const EM_PE = matchMedia('(max-width: 539px), (max-width: 899px) and (orientation: portrait)');
 const CALMO = matchMedia('(prefers-reduced-motion: reduce)');
 
 function idiomaInicial() {
@@ -91,7 +94,7 @@ $('#laudo').addEventListener('click', (e) => {
   /** @type {HTMLElement | null} */ (document.querySelector(`[data-vira="${passo}"]`))?.focus({ preventScroll: true });
 });
 $('#regua').addEventListener('click', (e) => {
-  const b = e.target instanceof Element ? e.target.closest('button') : null;
+  const b = maisPerto($('#regua'), e);
   if (b) abrirCaso(Number(b.dataset.c), Number(b.dataset.l));
 });
 $('#regua').addEventListener('keydown', (e) => {
@@ -115,8 +118,8 @@ async function ligarCena() {
   const centros = /** @type {HTMLElement[]} */ ([$('.abertura'), ...document.querySelectorAll('.passo')]);
   let visivel = true, agendado = 0, larguras = /** @type {number[]} */ ([]);
   const medir = () => {
-    const w = tela.clientWidth, h = tela.clientHeight, estreita = w < 900;
-    cena?.medir(w, h, Math.min(devicePixelRatio, estreita ? 1.5 : 1.75), estreita ? 0 : 0.34, estreita ? -0.34 : 0);
+    const w = tela.clientWidth, h = tela.clientHeight, estreita = EM_PE.matches;
+    cena?.medir(w, h, Math.min(devicePixelRatio, estreita ? 1.5 : 1.75), estreita ? 0 : 0.34, estreita ? (h < 620 ? -0.24 : -0.34) : h < 540 ? 0.2 : 0);
   };
   const progresso = () => {
     const meio = innerHeight / 2, em = centros.map((s) => { const r = s.getBoundingClientRect(); return r.top + r.height / 2; });
@@ -156,6 +159,9 @@ async function ligarCena() {
   document.addEventListener('visibilitychange', agendar);
   addEventListener('scroll', agendar, { passive: true });
   if (matchMedia('(pointer: fine)').matches && !CALMO.matches) addEventListener('pointermove', (e) => cena?.olhar((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1), { passive: true });
+  // em pé, o texto para onde cabe inteiro
+  const alturas = new ResizeObserver((v) => requestAnimationFrame(() => v.forEach(({ target }) => /** @type {HTMLElement} */ (target).style.setProperty('--alto', `${/** @type {HTMLElement} */ (target).offsetHeight}px`))));
+  document.querySelectorAll('.passo-texto').forEach((x) => alturas.observe(x));
   medir(); desenharLaudo(); agendar();
   document.documentElement.classList.add('com-cena');
 }
@@ -186,7 +192,9 @@ function desenharMedidas() {
 
 // ---------------------------------------------------------------- fluxos
 const fluxo = criarFluxo({ tela: $('#tela-fluxo'), aberto: $('#no-aberto'), fluxos: D.fluxos, tempos: D.n8n.nos, t, idioma: () => lang });
-let camada = 1;
+let camada = 1, larguraDoFluxo = 0;
+// girar o aparelho troca o desenho deitado pelo desenho em pé
+new ResizeObserver(([x]) => { const l = Math.round(x.contentRect.width); if (larguraDoFluxo && l !== larguraDoFluxo) requestAnimationFrame(() => fluxo.desenhar()); larguraDoFluxo = l; }).observe($('#tela-fluxo'));
 function desenharPilha() {
   $('#pilha').innerHTML = `<div class="iso" aria-hidden="true">${D.fluxos.map((/** @type {any} */ f, /** @type {number} */ k) => `<div class="camada" data-k="${k}" style="--k:${D.fluxos.length - 1 - k}">${miniatura(f)}</div>`).join('')}</div><div class="nomes">${D.fluxos.map((/** @type {any} */ f, /** @type {number} */ k) => `<button type="button" data-k="${k}">${limpo(f.nome.replace(' · ', ' '))}</button>`).join('')}</div>`;
   escolherCamada(camada);
@@ -281,6 +289,13 @@ function desenharAchado() {
 
 // ---------------------------------------------------------------- a planilha da pessoa
 const planilha = ligarPlanilha({ $, t, idioma: () => lang, limpo });
+
+// ---------------------------------------------------------------- menu do celular
+const abreMenu = $('#abre-menu'), menu = /** @param {boolean} sim */ (sim) => { document.documentElement.classList.toggle('menu-aberto', sim); abreMenu.setAttribute('aria-expanded', String(sim)); };
+abreMenu.addEventListener('click', () => menu(abreMenu.getAttribute('aria-expanded') !== 'true'));
+$('#menu').addEventListener('click', (e) => { if (e.target instanceof Element && e.target.closest('a')) menu(false); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && abreMenu.getAttribute('aria-expanded') === 'true') { menu(false); abreMenu.focus(); } });
+document.addEventListener('pointerdown', (e) => { if (e.target instanceof Element && !e.target.closest('.barra')) menu(false); });
 
 // ---------------------------------------------------------------- início
 function desenharTudo() { aplicarTextos(); desenharRegua(); desenharLaudo(); desenharMedidas(); desenharPilha(); desenharConferencia(); desenharFormulario(); desenharAchado(); planilha.desenhar(); }

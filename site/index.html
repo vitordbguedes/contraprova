@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Contraprova: por que o indicador mudou</title>
   <meta name="description" content="Fluxos n8n que acham por que um indicador do negócio mudou, testam a explicação e abrem a ação. Dados reais e públicos da Olist.">
   <meta name="author" content="Vitor Guedes">
@@ -26,11 +26,13 @@
     <div class="barra">
       <a class="marca" href="https://vitordbguedes.github.io/vitor-guedes-portfolio/" data-aria="voltar"><!--simbolo--></a>
       <a class="nome" href="#conteudo">Contraprova</a>
-      <nav data-aria="navFluxos">
+      <nav id="menu" data-aria="navFluxos">
         <a href="#caso" data-t="navCaso"></a><a href="#negocio" data-t="navNegocio"></a><a href="#fluxos" data-t="navFluxos"></a><a href="#evidencia" data-t="navEvidencia"></a><a href="#seus-dados" data-t="navTestar"></a>
+        <!--repo--><a class="no-menu" href="https://github.com/vitordbguedes/contraprova" data-t="codigo"></a><!--/repo-->
       </nav>
       <div class="linguas" role="group" data-aria="idioma"><button type="button" data-lang="pt" lang="pt" aria-label="PT, Português">PT</button><button type="button" data-lang="en" lang="en" aria-label="EN, English">EN</button><button type="button" data-lang="es" lang="es" aria-label="ES, Español">ES</button></div>
       <!--repo--><a class="codigo" href="https://github.com/vitordbguedes/contraprova" data-t="codigo"></a><!--/repo-->
+      <button type="button" class="abre-menu" id="abre-menu" aria-controls="menu" aria-expanded="false" data-aria="menu"><i></i></button>
     </div>
   </header>
 
@@ -114,7 +116,7 @@
       <div class="cabeca"><h2 data-t="sT"></h2><p data-t="s"></p></div>
       <div class="sua">
         <div class="s-entrada">
-          <div class="s-solta" id="s-solta"><input type="file" id="s-arquivo" class="so-leitor" accept=".csv,.tsv,.txt,.xlsx"><label for="s-arquivo" data-t="sEscolher"></label><p class="menor" data-t="sFormatos"></p></div>
+          <div class="s-solta" id="s-solta"><input type="file" id="s-arquivo" class="so-leitor" accept=".csv,.tsv,.txt,.xlsx,text/csv,text/comma-separated-values,text/tab-separated-values,text/plain,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"><label for="s-arquivo" data-t="sEscolher"></label><p class="menor" data-t="sFormatos"></p></div>
           <details><summary data-t="sColarT"></summary><label for="s-colar" data-t="sColar"></label><textarea id="s-colar" rows="5" spellcheck="false" wrap="off"></textarea><button type="button" class="acao" id="s-ler" data-t="sLer"></button></details>
           <div class="prontas" id="s-exemplos" role="group" data-aria="sExemplos"><button type="button" data-exemplo="funil" data-t="sEx1"></button><button type="button" data-exemplo="entregas" data-t="sEx2"></button></div>
           <form id="s-form" hidden></form>

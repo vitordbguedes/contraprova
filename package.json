@@ -1,6 +1,6 @@
 {
   "name": "contraprova",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "private": true,
   "type": "module",
   "description": "Quando um indicador do negócio muda, acha onde e por quê, testa a explicação e abre a ação. Fluxos n8n com motor próprio.",

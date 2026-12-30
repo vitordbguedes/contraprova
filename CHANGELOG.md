@@ -1,5 +1,11 @@
 # Mudanças
 
+## 2.1.1, 30 de dezembro de 2026
+
+- Celular e tablet refeitos, em pé e deitado: menu, texto que não cobre a cena, fluxos na vertical e áreas de toque maiores.
+- No celular, a última semana da linha do tempo não aparecia. Agora aparece, e cada linha mostra o nome do indicador.
+- Girar a tela redesenha a cena e os fluxos.
+
 ## 2.1.0, 29 de dezembro de 2026
 
 - O site lê a planilha de quem visita: CSV, Excel ou texto colado, sem enviar nada para fora do navegador.

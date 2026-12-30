@@ -103,6 +103,7 @@ export const COPIA = {
   porTipo: ['Por tipo de problema', 'By type of problem', 'Por tipo de problema'], colViu: ['Viu', 'Seen', 'Vio'], colCausa: ['Causa certa', 'Right cause', 'Causa correcta'], colOnde: ['Lugar certo', 'Right place', 'Lugar correcto'],
   ondeNota: ['Contraprova conta só quando deu parecer. Os outros métodos sempre apontam alguém, então contam em todos os casos vistos.', 'Contraprova counts only when it gave a finding. The other methods always point at someone, so they count in every case seen.', 'Contraprova cuenta solo cuando dio dictamen. Los otros métodos siempre señalan a alguien, así que cuentan en todos los casos vistos.'],
 
+  menu: ['Menu', 'Menu', 'Menú'],
   convite: ['Testar com a minha planilha', 'Try it with my spreadsheet', 'Probar con mi planilla'],
   sT: ['Traga a sua planilha', 'Bring your own spreadsheet', 'Traiga su planilla'],
   s: ['Vendas, leads, campanhas, chamados: qualquer tabela com data e pelo menos 9 semanas. O motor diz se algo saiu do normal, onde, e o que fazer primeiro.', 'Sales, leads, campaigns, tickets: any table with a date and at least 9 weeks. The engine says whether something left its normal range, where, and what to do first.', 'Ventas, leads, campañas, tickets: cualquier tabla con fecha y al menos 9 semanas. El motor dice si algo salió de lo normal, dónde, y qué hacer primero.'],
